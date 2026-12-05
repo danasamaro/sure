@@ -108,11 +108,19 @@ module Zakat
             eligible_share: share_lookup
           )
 
+          original_days = days
           days = transfer_review.annotate(days)
+
+          unverified_income = days.zip(original_days).any? do |day, original|
+            day.acquisition == :unknown && original.acquisition == :none
+          end
         end
         result = engine.call(date: date, currency: profile.base_currency, assets: assets,
           threshold: record&.attributes&.symbolize_keys, history: days, history_starts_at_crossing: crossing)
         result[:reasons] |= [ "invalid_reviewed_inputs" ] if @reviewed_inputs.invalid || invalid_calendar
+        if unverified_income || history[:missing_acquisition_review]
+          result[:reasons] |= [ "acquisition_requires_review" ]
+        end
         result[:reasons] |= [ "unapproved_rules" ] unless version
         result[:reasons] |= [ "missing_or_ambiguous_policy" ] unless policy
         result[:reasons] |= [ "missing_nisab" ] unless record

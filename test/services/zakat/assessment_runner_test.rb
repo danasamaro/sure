@@ -637,6 +637,31 @@ class ZakatAssessmentRunnerTest < ActiveSupport::TestCase
     assert_equal pending_result.id, result.supersedes_id
   end
 
+  test "new unverified income requires acquisition review" do
+    approve_fixture
+
+    inputs = Zakat::ReviewedInputs.new
+    inputs.stubs(:acquisition).returns(:none)
+
+    runner = Runner.new(reviewed_inputs: inputs)
+
+    Entry.create!(
+      account: @balance.account,
+      date: @date,
+      name: "Salary payment",
+      amount: -5000,
+      currency: "ILS",
+      entryable: Transaction.new(kind: "standard")
+    )
+
+    result = runner.call(date: @date)
+
+    assert_equal "incomplete", result.status
+    assert_nil result.due_amount
+    assert_includes result.reason_codes, "acquisition_requires_review"
+    refute_includes result.reason_codes, "transfer_requires_review"
+  end
+
   private
 
     def approve_fixture

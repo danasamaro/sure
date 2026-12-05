@@ -8,6 +8,7 @@ module Zakat
 
     def call(date:)
       observations = []
+      missing_acquisition_review = false
       date.downto(date - @lookback) do |day|
         version, policy, record = @approvals.call(day)
         break unless version && policy && record
@@ -18,14 +19,19 @@ module Zakat
         if @acquisition_review
           reviewed = @acquisition_review.call(day, version, policy, record, assets, result)
           # A crossing needs complete account coverage on both sides, including the below-Nisab day.
-          break unless %i[none uncertain_transfer].include?(reviewed)
+          unless %i[none uncertain_transfer].include?(reviewed)
+            missing_acquisition_review = true
+            break
+          end
           result.acquisition = reviewed
         end
         observations.unshift(result)
         # Only the most recent proved crossing is relevant to this cycle.
         break if result.wealth < result.nisab
       end
-      { history: observations, history_starts_at_crossing: false }
+      result = { history: observations, history_starts_at_crossing: false }
+      result[:missing_acquisition_review] = true if missing_acquisition_review
+      result
     end
   end
 end
