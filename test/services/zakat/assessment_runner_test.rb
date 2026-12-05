@@ -244,6 +244,8 @@ class ZakatAssessmentRunnerTest < ActiveSupport::TestCase
     reviewed_row = reviewed_runner.call(date: @date)
 
     assert_equal 357, reviewed_row.evidence["history"].size
+    assert_equal start.iso8601, reviewed_row.evidence["hawl_start"]
+
     refute_includes reviewed_row.reason_codes, "incomplete_daily_history"
     refute_includes reviewed_row.reason_codes, "unknown_crossing_date"
   end

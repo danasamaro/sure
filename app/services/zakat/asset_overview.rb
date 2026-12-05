@@ -18,6 +18,37 @@ module Zakat
 
     def find_account!(id) = accounts.find(id)
 
+    def save_with_start_date(account:, effective_from: nil, **attributes)
+      return save(account: account, **attributes) if effective_from.blank?
+
+      raw = effective_from.to_s
+      raise ArgumentError, "invalid_start_date" unless raw.match?(/\A\d{4}-\d{2}-\d{2}\z/)
+
+      start_date = Date.iso8601(raw)
+      raise ArgumentError, "future_start_date" if start_date > @date
+
+      AssessmentRunner::Profile.transaction do
+        @profile.lock!
+
+        authorized = find_account!(account.id)
+
+        if scope(AssessmentRunner::Asset, authorized).exists? ||
+            scope(AssessmentRunner::Ownership, authorized).exists?
+          raise ArgumentError, "existing_ownership_history"
+        end
+
+        historical = self.class.new(
+          user: @user,
+          profile: @profile,
+          date: start_date
+        )
+
+        historical.save(account: authorized, **attributes)
+      end
+    rescue Date::Error
+      raise ArgumentError, "invalid_start_date"
+    end
+
     def save(account:, kind:, purpose:, ownership_percent:, permissible_personal_use:)
       raise ArgumentError, "unsupported_kind" unless AssetCompatibility.kinds(account.accountable_type).include?(kind) || kind == "unknown"
       unless kind == "unknown" || AssetCompatibility.valid?(type: account.accountable_type, kind: kind, purpose: purpose, jewelry: permissible_personal_use)

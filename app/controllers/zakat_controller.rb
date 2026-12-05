@@ -71,7 +71,10 @@ class ZakatController < ApplicationController
       end
       return render :assets, status: (@advanced_error ? :unprocessable_entity : :ok)
     end
-    overview.save(account: account, kind: params[:kind].to_s, purpose: params[:purpose].to_s,
+    overview.save_with_start_date(
+      account: account,
+      effective_from: params[:effective_from],
+      kind: params[:kind].to_s, purpose: params[:purpose].to_s,
       ownership_percent: params[:ownership_percent],
       permissible_personal_use: params[:permissible_personal_use] == "1")
     redirect_to zakat_assets_path, notice: "Asset saved."
