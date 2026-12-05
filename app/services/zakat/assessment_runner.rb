@@ -86,7 +86,7 @@ module Zakat
         result[:reasons] |= [ "unapproved_rules" ] unless version
         result[:reasons] |= [ "missing_or_ambiguous_policy" ] unless policy
         if result[:reasons].any?
-          result.merge!(status: "needs_review", zakat_due: nil, due_unrounded: nil)
+          result.merge!(status: "needs_review", zakat_due: nil, due_unrounded: nil, estimated_zakat: nil)
         end
         result[:history] = days.map(&:to_h)
         result[:history_starts_at_crossing] = crossing
@@ -140,6 +140,11 @@ module Zakat
           matches = balances.fetch([ account.id, account.currency ], [])
           unless asset&.evidence_status == "confirmed"
             next { id: account.id, problem: "unconfirmed_category" }
+          end
+          unless AssetRuleCatalog::REVIEW_REASONS.key?(asset.kind) ||
+            AssetCompatibility.valid?(type: account.accountable_type, kind: asset.kind, purpose: asset.purpose,
+              jewelry: asset.details["permissible_personal_use"] == true)
+            next { id: account.id, problem: "incompatible_asset_classification" }
           end
           { id: account.id, kind: asset.kind, currency: account.currency,
             balance: matches.one? ? matches.first.end_balance : nil,

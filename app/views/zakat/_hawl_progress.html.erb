@@ -2,5 +2,5 @@
   <div><dt class="text-secondary">Hawl start</dt><dd class="text-primary"><%= assessment.hawl_start || "Unknown" %></dd></div>
   <div><dt class="text-secondary">Expected completion</dt><dd class="text-primary"><%= assessment.hawl_due_date || "Unknown" %></dd></div>
   <div><dt class="text-secondary">Hawl status</dt>
-    <dd class="text-primary"><%= assessment.outcome == :due ? "Completed" : (assessment.outcome == :not_due_yet ? "In progress" : (assessment.outcome == :not_due ? "Not started (below Nisab)" : "Cannot be determined")) %></dd></div>
+    <dd class="text-primary"><%= assessment.hawl_completed == true ? "Completed" : (assessment.outcome == :not_due_yet ? "In progress" : (assessment.outcome == :not_due ? "Below Nisab on assessment date" : "Cannot be determined")) %></dd></div>
 </dl>

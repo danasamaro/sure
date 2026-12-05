@@ -249,7 +249,13 @@ class ZakatAssessmentRunnerTest < ActiveSupport::TestCase
     account = @balance.account
 
     ((start - 1)...@date).each do |day|
-      amount = day < start ? 20_000 : 40_000
+      amount = if day < start
+        20_000
+      elsif day == start
+        35_000
+      else
+        40_000
+      end
 
       Balance.create!(
         account: account,
@@ -319,7 +325,7 @@ class ZakatAssessmentRunnerTest < ActiveSupport::TestCase
     assets.each do |name, currency, amount, kind|
       account = @user.family.accounts.create!(
         owner: @user,
-        accountable: Depository.new,
+        accountable: kind == "personal_car" ? Vehicle.new : Depository.new,
         name: name,
         currency: currency,
         balance: amount
@@ -347,7 +353,8 @@ class ZakatAssessmentRunnerTest < ActiveSupport::TestCase
 
       Runner::Asset.create!(
         **subject,
-        kind: kind
+        kind: kind,
+        purpose: ("personal_use" if kind == "personal_car")
       )
 
       Runner::Ownership.create!(

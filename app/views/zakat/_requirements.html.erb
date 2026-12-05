@@ -1,0 +1,19 @@
+<% a = assessment %>
+<%= render DS::Card.new do %>
+  <h2 class="text-lg font-medium text-primary mb-3">Calculation requirements</h2>
+  <dl class="space-y-2 text-sm">
+    <% [ ["Rule record", a.row.rule_version_id ? "Recorded" : "Not approved"],
+         ["Nisab record", a.row.nisab_id ? "Recorded" : "Missing or unverified"],
+         ["Nisab reached", a.nisab_met.nil? ? "Unknown" : (a.nisab_met ? "Yes" : "No")],
+         ["Hawl", a.hawl_completed.nil? ? "Unknown" : (a.hawl_completed ? "Completed" : "Not completed")],
+         ["Asset review", "#{a.items.count { |i| i.classification == 'unresolved' }} unresolved"],
+         ["Nisab source", a.nisab_evidence['source_ref'] || "Unavailable"],
+         ["Nisab effective date", a.nisab_evidence['effective_from'] || "Unavailable"] ].each do |label, value| %>
+      <div class="flex flex-wrap justify-between gap-2 border-b border-tertiary pb-2"><dt class="text-secondary"><%= label %></dt><dd class="text-primary break-all"><%= value %></dd></div>
+    <% end %>
+  </dl>
+  <% if a.outcome == :incomplete %>
+    <p class="text-sm text-warning mt-3">No final Zakat amount can be determined. Review the reasons above and your settings and assets.</p>
+    <div class="flex gap-4 mt-2 text-sm"><%= link_to "Review settings", zakat_settings_path, class: "text-primary underline" %><%= link_to "Review assets", zakat_assets_path, class: "text-primary underline" %></div>
+  <% end %>
+<% end %>

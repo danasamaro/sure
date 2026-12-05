@@ -4,6 +4,7 @@
 <% end %>
 <div class="space-y-4">
   <%= render "zakat/summary", assessment: @assessment %>
+  <%= render "zakat/requirements", assessment: @assessment %>
   <%= render "zakat/explanation", assessment: @assessment %>
   <%= render DS::Card.new do %>
     <h2 class="text-lg font-medium text-primary mb-3">Fiqh transparency</h2>
@@ -12,7 +13,7 @@
       <dt class="text-secondary">Rule version</dt><dd class="text-primary"><%= @assessment.rule_version || "—" %></dd>
       <dt class="text-secondary">Rule record ID</dt><dd class="text-primary break-all"><%= @assessment.row.rule_version_id || "none" %></dd>
       <dt class="text-secondary">Verification</dt>
-      <dd class="text-primary"><%= @assessment.rule_status == "approved" ? "Approved by the team (not a religious ruling)" : "Draft / not reviewed — results are not a religious ruling" %></dd>
+      <dd class="text-primary"><%= @assessment.row.rule_version_id ? "Approved rule record used at assessment time — not a religious ruling" : "Draft / not reviewed — results are not a religious ruling" %></dd>
       <dt class="text-secondary">Nisab source</dt><dd class="text-primary"><%= @assessment.nisab_evidence["source_ref"] || "—" %></dd>
       <dt class="text-secondary">Nisab effective / observed</dt><dd class="text-primary"><%= @assessment.nisab_evidence["effective_from"] || "—" %> / <%= @assessment.nisab_evidence["observed_on"] || "—" %></dd>
       <dt class="text-secondary">Debt deduction</dt><dd class="text-primary">None under this rule set</dd>

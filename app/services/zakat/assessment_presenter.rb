@@ -34,6 +34,9 @@ module Zakat
     def rule_record = @rule_record ||= row.rule_version_id && AssessmentRunner::Version.find_by(id: row.rule_version_id)
     def rule_status = rule_record&.status || "unapproved"
     def rule_sources = rule_record&.source_refs || []
+    def engine_status = @evidence["status"]
+    def nisab_met = @evidence["nisab_met"]
+    def hawl_completed = @evidence["hawl_completed"]
     def items = AssessmentRunner::Item.where(assessment_id: row.id, family_id: row.family_id).order(:asset_key)
 
     private

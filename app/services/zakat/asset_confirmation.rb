@@ -6,6 +6,16 @@ module Zakat
     def self.call(profile:, account:, kind:, percent:, permissible_personal_use:)
       raise ArgumentError, "Unsupported asset classification" unless KINDS.include?(kind)
 
+      purpose = case kind
+      when "personal_car", "personal_house", "personal_jewelry" then "personal_use"
+      when "investment_gold" then "investment"
+      end
+      unless AssetRuleCatalog::REVIEW_REASONS.key?(kind) ||
+          AssetCompatibility.valid?(type: account.accountable_type, kind: kind, purpose: purpose,
+            jewelry: permissible_personal_use)
+        raise ArgumentError, "Incompatible asset classification"
+      end
+
       fraction = nil
       if percent.present?
         unless percent.is_a?(String) && /\A\d{1,3}(?:\.\d{1,8})?\z/.match?(percent)
@@ -22,7 +32,7 @@ module Zakat
           ownerships = AssessmentRunner::Ownership.where(account_id: account.id, family_id: profile.family_id)
           ensure_available_share!(ownerships.where.not(profile_id: profile.id), fraction, day)
           record(AssessmentRunner::Asset.where(subject), subject, day,
-            kind: kind, details: { permissible_personal_use: permissible_personal_use },
+            kind: kind, purpose: purpose, details: { permissible_personal_use: permissible_personal_use },
             evidence_status: "confirmed", evidence_source: "user_attestation")
           record(ownerships.where(subject), subject, day, fraction: fraction,
             attributed_amount: nil, amount_currency: nil,

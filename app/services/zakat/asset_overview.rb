@@ -19,7 +19,14 @@ module Zakat
     def find_account!(id) = accounts.find(id)
 
     def save(account:, kind:, purpose:, ownership_percent:, permissible_personal_use:)
-      raise ArgumentError, "unsupported_kind" unless Capabilities.kind_supported?(kind)
+      raise ArgumentError, "unsupported_kind" unless Capabilities.kind_supported?(kind) || kind == "unknown"
+      unless kind == "unknown" || AssetCompatibility.valid?(type: account.accountable_type, kind: kind, purpose: purpose, jewelry: permissible_personal_use)
+        raise ArgumentError, "incompatible_asset_classification"
+      end
+      if kind == "unknown"
+        purpose = nil
+        permissible_personal_use = false
+      end
       raise ArgumentError, "unsupported_purpose" unless Capabilities.purpose_supported?(purpose)
       pct = ownership_percent.to_s.strip.empty? ? nil : BigDecimal(ownership_percent.to_s, exception: false)
       raise ArgumentError, "invalid_ownership" if ownership_percent.present? && !(pct&.finite? && pct.between?(0, 100))
@@ -29,7 +36,7 @@ module Zakat
         @profile.lock!
         upsert(AssessmentRunner::Asset, account, kind: kind, purpose: purpose.presence,
           details: { "permissible_personal_use" => permissible_personal_use == true },
-          evidence_status: "confirmed", evidence_source: source)
+          evidence_status: kind == "unknown" ? "unknown" : "confirmed", evidence_source: source)
         upsert(AssessmentRunner::Ownership, account, fraction: pct && pct / 100,
           evidence_status: pct ? "confirmed" : "unknown", evidence_source: pct ? source : nil,
           confirmed_at: pct ? Time.current : nil)
@@ -66,6 +73,11 @@ module Zakat
         if missing.include?(:category)
           return Row.new(account: account, asset: asset, ownership: ownership, status: :needs_review,
             reason: "unconfirmed_category", missing: missing)
+        end
+        unless AssetCompatibility.valid?(type: account.accountable_type, kind: asset.kind, purpose: asset.purpose,
+          jewelry: asset.details["permissible_personal_use"] == true)
+          return Row.new(account: account, asset: asset, ownership: ownership, status: :needs_review,
+            reason: "incompatible_asset_classification", missing: missing | [:category])
         end
         result = RuleClassifier.new.call(kind: asset.kind, permissible_personal_use: asset.details["permissible_personal_use"])
         Row.new(account: account, asset: asset, ownership: ownership, status: result[:status],

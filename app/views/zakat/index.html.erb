@@ -9,7 +9,7 @@
       <%= link_to "Settings", zakat_settings_path, class: "font-medium rounded-lg px-3 py-2 text-sm text-primary border border-secondary hover:bg-surface-hover" %>
       <% if @profile %>
         <%= link_to "Assets", zakat_assets_path, class: "font-medium rounded-lg px-3 py-2 text-sm text-primary border border-secondary hover:bg-surface-hover" %>
-        <%= button_to "Calculate today", zakat_assessments_path, method: :post, class: "font-medium rounded-lg px-3 py-2 text-sm bg-inverse fg-inverse hover:opacity-90 cursor-pointer" %>
+        <%= button_to "Calculate today", zakat_assessments_path, method: :post, class: "font-medium rounded-lg px-3 py-2 text-sm bg-inverse text-inverse hover:opacity-90 cursor-pointer" %>
       <% end %>
     </div>
   </div>
@@ -21,6 +21,8 @@
   <% end %>
   <% if @latest %>
     <%= render "zakat/summary", assessment: @latest %>
+    <%= render "zakat/requirements", assessment: @latest %>
+    <%= render "zakat/explanation", assessment: @latest %>
     <p class="text-sm"><%= link_to "View full calculation and rules", zakat_assessment_path(@latest.row.id), class: "text-primary underline" %></p>
   <% elsif @profile %>
     <%= render DS::Card.new do %>
