@@ -22,12 +22,22 @@
         <%= f.text_field :country, value: @profile&.country, maxlength: 2, class: "form-field__input w-full uppercase" %>
       </div>
       <div>
-        <%= f.label :preferred_policy_key, "Nisab policy", class: "block text-sm text-secondary mb-1" %>
-        <% if @policies.empty? %>
-          <p class="text-sm text-warning">No Nisab policies are registered yet; assessments will be incomplete. A reviewed source must be imported by the operator.</p>
-        <% else %>
-          <%= f.select :preferred_policy_key, @policies.map { |o| [ zakat_option_label(o), o.key, { disabled: !o.supported } ] }, { include_blank: true, selected: @profile&.preferred_policy_key }, class: "form-field__input w-full" %>
-        <% end %>
+        <p class="block text-sm text-secondary mb-1">
+          Nisab source selection
+        </p>
+        <div class="rounded-lg border border-secondary p-3">
+          <p class="font-medium text-primary">
+            Automatic — Official First
+          </p>
+          <p class="text-sm text-secondary mt-1">
+            The system prioritizes a valid, verified local
+            authority threshold. If unavailable, it uses
+            an approved gold-based threshold of 85 grams.
+          </p>
+          <p class="text-xs text-warning mt-2">
+            Unverified sources are reference estimates only.
+          </p>
+        </div>
       </div>
       <%= f.submit "Save", class: "font-medium rounded-lg px-4 py-2 text-sm border border-secondary text-primary hover:bg-surface-hover cursor-pointer" %>
     </div>

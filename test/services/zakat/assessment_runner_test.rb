@@ -664,7 +664,103 @@ class ZakatAssessmentRunnerTest < ActiveSupport::TestCase
     refute_includes result.reason_codes, "transfer_requires_review"
   end
 
+  test "official Nisab takes priority over gold" do
+    official = approve_fixture
+    create_gold_fixture(official)
+
+    _, policy, record = @runner.send(:approvals, @profile, @date)
+
+    assert_equal "authority_published", policy.basis
+    assert_equal official.id, record.id
+    assert_equal 30_600, record.amount
+  end
+
+  test "gold is selected when official Nisab expires" do
+    official = approve_fixture
+    gold = create_gold_fixture(official)
+
+    official.update!(effective_to: @date)
+
+    _, policy, record = @runner.send(:approvals, @profile, @date)
+
+    assert_equal "gold", policy.basis
+    assert_equal gold.id, record.id
+    assert_equal 400, record.amount
+  end
+
+  test "unverified gold cannot replace missing official Nisab" do
+    official = approve_fixture
+    gold = create_gold_fixture(official)
+
+    official.update!(effective_to: @date)
+    gold.update!(status: "draft", verified_at: nil)
+
+    _, policy, record = @runner.send(:approvals, @profile, @date)
+
+    assert_equal "gold", policy.basis
+    assert_nil record
+  end
+
+  test "conflicting official policies prevent automatic selection" do
+    official = approve_fixture
+    create_gold_fixture(official)
+
+    original = Runner::Policy.find(official.policy_id)
+    duplicate = original.dup
+    duplicate.policy_key = "conflicting-test-policy"
+    duplicate.save!
+
+    version, policy, record = @runner.send(:approvals, @profile, @date)
+
+    assert_not_nil version
+    assert_nil policy
+    assert_nil record
+  end
+
+  test "missing sources cannot produce a final Nisab" do
+    official = approve_fixture
+    official.update!(effective_to: @date)
+
+    _, _, record = @runner.send(:approvals, @profile, @date)
+
+    assert_nil record
+  end
+
   private
+
+    def create_gold_fixture(official)
+      original = Runner::Policy.find(official.policy_id)
+
+      policy = Runner::Policy.create!(
+        rule_version_id: original.rule_version_id,
+        policy_key: "test-gold",
+        version: "1",
+        country: "PS",
+        basis: "gold",
+        source_key: "TEST_ONLY",
+        date_policy: "exact_date",
+        fine_weight_grams: 85,
+        fixing: "TEST_ONLY",
+        status: "approved",
+        reviewed_at: Time.current,
+        effective_from: @date - 400
+      )
+
+      Runner::Nisab.create!(
+        policy_id: policy.id,
+        effective_from: @date,
+        observed_on: @date,
+        revision: 1,
+        amount: 400,
+        currency: "ILS",
+        unit: "price_per_gram",
+        status: "verified",
+        verified_at: Time.current,
+        source_ref: "TEST_ONLY",
+        source_version: "1"
+      )
+    end
+
 
     def approve_fixture
       approved = {
