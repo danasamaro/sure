@@ -1,0 +1,17 @@
+<section class="space-y-3" aria-labelledby="zakat-assets">
+  <h2 id="zakat-assets" class="font-semibold text-primary"><%= t("zakat.index.assets") %></h2>
+  <%= render DS::Table.new(rows: result[:items], label: t("zakat.index.assets")) do |table| %>
+    <% table.with_column(t("zakat.index.asset")) { |item| t("zakat.index.asset_names.#{item[:asset_key]}") } %>
+    <% table.with_column(t("zakat.index.original"), numeric: true) { |item| zakat_money(item[:source_balance], item[:source_currency]) } %>
+    <% table.with_column(t("zakat.index.attributed"), numeric: true) { |item| zakat_money(item[:attributed_amount], result[:currency]) } %>
+    <% table.with_column(t("zakat.index.decision")) do |item| %>
+      <% if (fx = item.dig(:evidence, :fx)) && fx[:from] != fx[:to] %>
+        <%= t("zakat.index.fx_detail", pair: "#{fx[:from]} → #{fx[:to]}", rate: fx[:fx_rate], date: fx[:fx_date], source: fx[:fx_source]) %>
+      <% elsif item[:reason_code] == "missing_exchange_rate" %>
+        <%= t("zakat.index.fx_missing_detail", pair: "#{item[:source_currency]} → #{result[:currency]}", date: result[:date].iso8601) %>
+      <% else %>
+        <%= t("zakat.index.reasons.#{item[:reason_code]}") %>
+      <% end %>
+    <% end %>
+  <% end %>
+</section>

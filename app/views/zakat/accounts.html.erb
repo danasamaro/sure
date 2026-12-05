@@ -1,0 +1,44 @@
+<% content_for :title, t(".title") %>
+<div class="mx-auto w-full max-w-5xl space-y-6">
+  <h1 class="text-2xl font-semibold text-primary"><%= t(".title") %></h1>
+  <%= render DS::Alert.new(message: t(".ownership_help")) %>
+  <%= form_with url: zakat_assessment_path, class: "flex flex-wrap items-end gap-3", data: { turbo: false } do |form| %>
+    <div>
+      <%= form.label :date, t("zakat.index.evaluation_date"), class: "block text-sm text-primary" %>
+      <%= form.date_field :date, value: Date.current, max: Date.current, required: true,
+        class: "rounded-lg border border-primary bg-container text-primary focus-ring" %>
+    </div>
+    <%= render DS::Button.new(type: :submit, text: t(".assess")) %>
+  <% end %>
+
+  <% if @accounts.empty? %>
+    <p class="text-secondary"><%= t(".none") %></p>
+  <% end %>
+  <% @accounts.each do |account| %>
+    <section class="rounded-xl border border-primary bg-container p-5 space-y-3">
+      <h2 class="font-semibold text-primary"><%= account.name %> · <%= account.currency %></h2>
+      <%= form_with url: confirm_zakat_asset_path(account), class: "flex flex-wrap items-end gap-3" do |form| %>
+        <% classification = @classifications[account.id] %>
+        <% ownership = @ownerships[account.id] %>
+        <div>
+          <%= form.label :kind, t(".kind"), for: "kind_#{account.id}", class: "block text-sm text-primary" %>
+          <%= form.select :kind, @kinds.map { |kind| [t(".kinds.#{kind}"), kind] },
+            { selected: classification&.kind, include_blank: t(".choose") },
+            id: "kind_#{account.id}", required: true, class: "rounded-lg border border-primary bg-container text-primary focus-ring" %>
+        </div>
+        <div>
+          <%= form.label :percent, t(".percent"), for: "percent_#{account.id}", class: "block text-sm text-primary" %>
+          <%= form.number_field :percent, min: 0, max: 100, step: "any", id: "percent_#{account.id}",
+            value: ownership&.fraction && (ownership.fraction * 100).to_s("F"),
+            class: "rounded-lg border border-primary bg-container text-primary focus-ring" %>
+        </div>
+        <div>
+          <%= form.check_box :personal_use, checked: classification&.details&.fetch("permissible_personal_use", false),
+            id: "personal_use_#{account.id}" %>
+          <%= form.label :personal_use, t(".jewelry"), for: "personal_use_#{account.id}", class: "text-sm text-primary" %>
+        </div>
+        <%= render DS::Button.new(type: :submit, text: t(".save")) %>
+      <% end %>
+    </section>
+  <% end %>
+</div>

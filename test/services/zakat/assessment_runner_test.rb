@@ -1,6 +1,8 @@
 require "test_helper"
 
 class ZakatAssessmentRunnerTest < ActiveSupport::TestCase
+  include EntriesTestHelper
+
   Runner = Zakat::AssessmentRunner
 
   setup do
@@ -66,6 +68,44 @@ class ZakatAssessmentRunnerTest < ActiveSupport::TestCase
     assert_equal 1000, row.reload.due_amount
     assert_equal "completed", row.evidence["status"]
     assert_equal 356, row.evidence["history"].size
+  end
+
+  test "a confirmed internal Transfer preserves Hawl and a pending link requires review" do
+    approve_fixture
+    source = @balance.account
+    destination = @user.family.accounts.create!(owner: @user, accountable: Depository.new,
+      name: "Test savings", currency: "ILS", balance: 1000)
+    @user.stubs(:accessible_accounts).returns(Account.where(id: [ source.id, destination.id ]))
+    @balance.update!(balance: 39_000, start_cash_balance: 39_000)
+    Balance.create!(account: destination, date: @date, currency: "ILS", balance: 1000,
+      start_cash_balance: 1000, flows_factor: 1)
+    subject = { family_id: @user.family_id, profile_id: @profile.id, account_id: destination.id,
+      evidence_status: "confirmed", evidence_source: "TEST_ONLY", effective_from: @date - 400 }
+    Runner::Asset.create!(**subject, kind: "savings_account")
+    Runner::Ownership.create!(**subject, fraction: "1", confirmed_at: Time.current)
+
+    start = @date - 355
+    transfer_date = start + 10
+    debit = create_transaction(date: transfer_date, account: source, amount: 1000, currency: "ILS")
+    credit = create_transaction(date: transfer_date, account: destination, amount: -1000, currency: "ILS")
+    transfer = Transfer.create!(inflow_transaction: credit.transaction, outflow_transaction: debit.transaction,
+      status: :confirmed)
+    months = [ [ 1446, 1, start ], [ 1446, 2, start + 30 ], [ 1447, 1, @date ], [ 1447, 2, @date + 30 ] ]
+    runner = Runner.new(month_starts: months.map do |year, month, date|
+      Zakat::OfficialHijriCalendar::MonthStart.new(country: "PS", year: year, month: month, date: date, source: "TEST_ONLY")
+    end)
+    history = (start..@date).map do |date|
+      Zakat::HawlCalculator::Observation.new(date: date, wealth: 40_000, nisab: 30_600, acquisition: :none)
+    end
+    inputs = { history: history, history_starts_at_crossing: true }
+
+    confirmed = runner.call(date: @date) { inputs }
+    assert_equal 1000, confirmed.due_amount
+
+    transfer.update!(status: :pending)
+    pending = runner.call(date: @date) { inputs }
+    assert_nil pending.due_amount
+    assert_includes pending.reason_codes, "transfer_requires_review"
   end
 
   test "access revocation removes the account from the new snapshot" do

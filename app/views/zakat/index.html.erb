@@ -1,0 +1,24 @@
+<% content_for :title, t(".title") %>
+<div class="mx-auto max-w-5xl w-full space-y-6">
+  <header class="space-y-2">
+    <h1 class="text-2xl font-semibold text-primary"><%= t(".title") %></h1>
+    <p class="text-sm text-secondary"><%= t(".scope") %></p>
+  </header>
+
+  <%= render DS::Alert.new(message: t(".demo_notice")) %>
+  <%= render DS::Link.new(href: zakat_accounts_path, text: t("zakat.accounts.title"), variant: :secondary) %>
+
+  <%= form_with url: zakat_path, method: :get, class: "flex flex-wrap items-end gap-3" do |form| %>
+    <div class="space-y-1">
+      <%= form.label :scenario, t(".scenario"), class: "block text-sm font-medium text-primary" %>
+      <%= form.select :scenario, @scenarios.map { |key| [t(".scenarios.#{key}"), key] }, { selected: @scenario },
+        class: "rounded-lg border border-primary bg-container text-primary focus-ring" %>
+    </div>
+    <%= render DS::Button.new(type: :submit, text: t(".calculate")) %>
+  <% end %>
+
+  <%= render "summary", result: @result %>
+  <%= render "hawl_progress", result: @result %>
+  <%= render "assets", result: @result %>
+  <%= render "explanation" %>
+</div>
