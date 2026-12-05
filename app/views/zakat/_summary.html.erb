@@ -6,7 +6,7 @@
       <p class="text-sm text-secondary">Assessment <%= a.row.assessment_date %> · revision <%= a.row.revision %></p>
       <p class="text-2xl font-medium text-primary mt-1">
         <% case a.outcome when :due %>Zakat due: <%= zakat_money(a.zakat_due, a.currency) %>
-        <% when :not_due %>Not due — below Nisab
+        <% when :not_due %>Not due for this valuation — below Nisab
         <% when :not_due_yet %>Not due yet — Hawl in progress
         <% else %>Incomplete assessment<% end %>
       </p>

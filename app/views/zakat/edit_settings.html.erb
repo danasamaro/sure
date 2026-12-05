@@ -29,7 +29,7 @@
           <%= f.select :preferred_policy_key, @policies.map { |o| [ zakat_option_label(o), o.key, { disabled: !o.supported } ] }, { include_blank: true, selected: @profile&.preferred_policy_key }, class: "form-field__input w-full" %>
         <% end %>
       </div>
-      <%= f.submit "Save", class: "font-medium rounded-lg px-4 py-2 text-sm bg-inverse fg-inverse cursor-pointer" %>
+      <%= f.submit "Save", class: "font-medium rounded-lg px-4 py-2 text-sm bg-inverse text-inverse cursor-pointer" %>
     </div>
   <% end %>
 <% end %>

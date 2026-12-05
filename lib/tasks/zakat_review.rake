@@ -20,7 +20,7 @@ namespace :zakat do
         klass.create!(key.merge(attrs))
       end
     end
-    runner::Version.transaction do
+    runner::Version.transaction(requires_new: true) do
       v = data.fetch('rule')
       check.call(v, 'approved')
       raise ArgumentError, 'Rule digest mismatch' unless v.fetch('artifact_digest') == rules.artifact_digest

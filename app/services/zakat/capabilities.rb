@@ -24,7 +24,7 @@ module Zakat
       rescue StandardError
         SUPPORTED_CURRENCIES
       end
-      (SUPPORTED_CURRENCIES | codes).map { |c| Option.new(key: c, supported: currency_supported?(c)) }
+      (SUPPORTED_CURRENCIES | codes.map { |c| c.to_s.upcase }).sort.map { |c| Option.new(key: c, supported: currency_supported?(c)) }
     end
 
     def policies

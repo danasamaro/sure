@@ -1,5 +1,6 @@
 module ZakatHelper
   REASONS = {
+    "incompatible_asset_classification" => "Category or purpose does not match this account type. Review the asset and save a compatible category or Needs review.",
     "zakatable" => "Counted: confirmed owned monetary balance",
     "exempt" => "Excluded: exempt under the selected rules",
     "not_deductible" => "Excluded: debts are not deducted under the selected rules",
@@ -39,7 +40,9 @@ module ZakatHelper
   end
 
   def zakat_option_label(option)
-    label = option.key.to_s.humanize
+    label = { "shafii" => "Shafi’i", "hanafi" => "Hanafi", "maliki" => "Maliki", "hanbali" => "Hanbali" }.fetch(option.key.to_s) do
+      option.key.to_s.match?(/\A[A-Z]{3}\z/) ? option.key : option.key.to_s.humanize
+    end
     option.supported ? label : "#{label} (Coming soon)"
   end
 end
