@@ -15,8 +15,9 @@ export default class extends Controller {
     const allowed = this.purposesValue[kind] || [];
     for (const option of this.purposeTarget.options) {
       option.disabled = option.value !== "" && !allowed.includes(option.value);
+      option.hidden = option.disabled;
     }
     if (this.purposeTarget.selectedOptions[0]?.disabled) this.purposeTarget.value = "";
-    if (allowed.length === 1 && !this.purposeTarget.value) this.purposeTarget.value = allowed[0];
+
   }
 }

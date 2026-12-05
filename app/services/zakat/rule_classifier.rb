@@ -1,7 +1,7 @@
 ﻿require_relative 'rules/shafii'
 module Zakat
   class RuleClassifier
-    CURRENCIES = %w[ILS JOD USD].freeze
+    CURRENCIES = %w[ILS JOD USD EUR GBP].freeze
     def initialize(rules: Rules::Shafii.new)
       @rules = rules
     end

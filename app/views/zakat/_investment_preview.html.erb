@@ -1,8 +1,9 @@
 <div class="mb-4">
   <%= render DS::Card.new do %>
     <h2 class="text-lg font-medium text-primary">Hypothetical investment scenario</h2>
-    <p class="text-sm text-secondary mb-3">Unclassified assets are assumed to be investments, with 100% ownership where ownership is unconfirmed. Existing confirmed classifications and ownership are preserved. Liabilities are excluded. Nothing is saved or changed.</p>
-    <p class="text-sm text-warning mb-3">Illustrative 2.5% estimate only. Nisab, Hawl, investment eligibility, exchange rates and religious approval are not verified. This is not Zakat due. Currencies are not combined.</p>
+    <p class="text-sm text-secondary mb-3">Unclassified assets and saved categories still requiring rule review may be assumed to be investments for this illustration only, with 100% ownership where ownership is unconfirmed. Existing confirmed classifications and ownership are preserved. Liabilities are excluded. Unresolved vehicles, property and saved personal-use assets are not assumed to be investments. Nothing is saved or changed.</p>
+    <p class="text-sm text-warning mb-3">Illustrative 2.5% estimate only, using current Sure account balances (not necessarily assessment-date balances). Nisab, Hawl, investment eligibility, exchange rates and religious approval are not verified. This is not Zakat due. Currencies are not combined.</p>
+    <% if preview.totals.empty? %><p class="text-sm text-secondary">No eligible balance is available for this preview.</p><% end %>
     <% preview.totals.each do |currency, total| %>
       <div class="flex flex-wrap justify-between gap-2 py-2 border-b border-secondary text-primary">
         <span><%= currency %> hypothetical wealth: <%= zakat_money(total[:wealth], currency) %></span>
@@ -11,10 +12,7 @@
     <% end %>
     <div class="space-y-2 mt-3">
       <% preview.entries.each do |entry| %>
-        <div class="flex flex-wrap justify-between gap-2 text-sm">
-          <span class="text-primary"><%= entry.row.account.name %></span>
-          <span class="text-secondary"><%= entry.reason %><% if entry.amount %> · <%= zakat_money(entry.amount, entry.row.account.currency) %><% end %></span>
-        </div>
+        <%= render "zakat/preview_entry", entry: entry %>
       <% end %>
     </div>
   <% end %>

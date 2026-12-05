@@ -5,6 +5,11 @@
 <div class="space-y-4">
   <%= render "zakat/summary", assessment: @assessment %>
   <%= render "zakat/requirements", assessment: @assessment %>
+  <% if @confirmed_preview %>
+    <%= render "zakat/current_estimates", confirmed: @confirmed_preview, hypothetical: @investment_preview, preview_date: @preview_date, assessment_id: @assessment.row.id %>
+  <% else %>
+    <p class="text-sm"><%= link_to "View current account estimates (separate from this historical assessment)", zakat_path, class: "text-primary underline" %></p>
+  <% end %>
   <%= render "zakat/explanation", assessment: @assessment %>
   <%= render DS::Card.new do %>
     <h2 class="text-lg font-medium text-primary mb-3">Fiqh transparency</h2>

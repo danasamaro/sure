@@ -4,12 +4,17 @@
     <p class="text-sm text-secondary">Unclassified assets are never treated as exempt or zero — they make the assessment incomplete.</p></div>
 <% end %>
 <div class="flex flex-wrap gap-2 mb-4">
+  <%= link_to "Auto Classify All", zakat_assets_path(auto_preview: 1), class: "font-medium rounded-lg px-3 py-2 text-sm border border-secondary text-primary hover:bg-surface-hover" %>
   <%= link_to "Apply Investment Defaults", zakat_assets_path(investment_preview: 1), class: "font-medium rounded-lg px-3 py-2 text-sm border border-secondary text-primary hover:bg-surface-hover" %>
+  <%= button_to "Calculate today", zakat_assessments_path, method: :post, params: (@investment_preview ? { investment_preview: "1" } : {}), class: "font-medium rounded-lg px-3 py-2 text-sm border border-secondary text-primary hover:bg-surface-hover cursor-pointer" %>
   <% if @investment_preview %>
     <%= link_to "Clear preview", zakat_assets_path, class: "text-sm text-primary underline self-center" %>
   <% end %>
 </div>
 <% if @investment_preview %>
   <%= render "zakat/investment_preview", preview: @investment_preview %>
+<% end %>
+<% if @auto_proposals %>
+  <%= render "zakat/auto_preview", proposals: @auto_proposals %>
 <% end %>
 <%= render "zakat/assets", rows: @rows %>

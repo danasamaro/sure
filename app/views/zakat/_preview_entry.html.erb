@@ -1,0 +1,17 @@
+<div class="border-b border-tertiary py-3 text-sm">
+  <div class="flex flex-wrap justify-between gap-2">
+    <span class="font-medium text-primary"><%= entry.row.account.name %></span>
+    <span class="text-primary"><% if entry.estimate.nil? %>
+      <% if entry.reason == "Exempt under selected draft rules" %>Exempt (draft rules)
+      <% elsif entry.reason == "Excluded liability under selected draft rules" %>Excluded liability
+      <% else %>Not calculated<% end %>
+    <% else %><%= zakat_money(entry.estimate, entry.currency) %><% end %></span>
+  </div>
+  <p class="text-secondary"><%= entry.reason %><% if entry.ownership_assumed %> · ownership assumed<% end %></p>
+  <% unless entry.amount.nil? %>
+    <p class="text-secondary"><%= zakat_money(entry.balance, entry.currency) %> × <%= (entry.fraction * 100).to_s("F") %>% ownership = <%= zakat_money(entry.amount, entry.currency) %> owned wealth</p>
+    <p class="text-secondary"><%= zakat_money(entry.amount, entry.currency) %> × <%= (entry.rate * 100).to_s("F") %>% = <%= zakat_money(entry.estimate, entry.currency) %> illustrative estimate (group rounding allocated)</p>
+  <% else %>
+    <p class="text-secondary">Current balance: <%= zakat_money(entry.row.account.balance, entry.currency) %> · no amount included in this estimate</p>
+  <% end %>
+</div>

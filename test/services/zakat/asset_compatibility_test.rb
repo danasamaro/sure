@@ -15,9 +15,21 @@ class ZakatAssetCompatibilityTest < Minitest::Test
     assert valid("OtherAsset", "personal_jewelry", "personal_use", true)
   end
   def test_unsupported_investments_remain_unresolved
-    assert_empty Zakat::AssetCompatibility.kinds("Investment")
+    assert_includes Zakat::AssetCompatibility.kinds("Investment"), "stocks"
+    assert valid("Investment", "stocks", "investment")
     refute valid("Crypto", "cash", "investment")
     refute valid("Loan", "cash", "savings")
+  end
+  def test_expanded_categories_and_purposes
+    assert valid("OtherAsset", "investment_gold", "investment")
+    assert valid("OtherAsset", "silver", "savings")
+    assert valid("OtherAsset", "investment_jewelry", "trading")
+    assert valid("Property", "rental_property", "rental_income")
+    assert valid("Crypto", "stablecoin", "savings")
+    assert valid("OtherLiability", "other_debt", "other")
+    refute valid("OtherAsset", "investment_gold", "personal_use")
+    refute valid("Crypto", "stablecoin", "investment", true)
+    refute valid("Investment", "stocks", nil)
   end
   def test_monetary_and_debt_categories
     assert valid("Depository", "bank_account", nil)

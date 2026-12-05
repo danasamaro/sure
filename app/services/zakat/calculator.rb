@@ -3,6 +3,7 @@ require_relative "../../models/zakat/currency_converter"
 require_relative "rule_classifier"
 require_relative "nisab_calculator"
 require_relative "hawl_calculator"
+require_relative "amount_breakdown"
 
 module Zakat
   class Calculator
@@ -28,12 +29,42 @@ module Zakat
         date: date, zakat_rate: @rules.rate, debt_deduction: BigDecimal("0"), items: items,
         status: "needs_review", reasons: reasons.uniq, zakat_due: nil, due_unrounded: nil,
         estimated_zakat: nil, hawl_completed: nil, nisab_met: nil, zakatable_wealth: nil, nisab: nil }
-      return result if reasons.any?
+      # Keep the partial subtotal separate from the full valuation. A partial
+      # subtotal never establishes Nisab, Hawl, or an amount payable.
+      included = items.select { |i| i[:classification] == "included" }
+      total = included.sum(BigDecimal("0")) { |i| i.fetch(:attributed_amount) }
+      result[:included_count] = included.size
+      result[:excluded_count] = items.count { |i| i[:classification] == "excluded" }
+      result[:unresolved_count] = items.count { |i| i[:classification] == "unresolved" }
+      unless included.empty?
+        result[:confirmed_subtotal] = total
+        result[:illustrative_subtotal_estimate] = rounded(total * @rules.rate, currency)
+      end
+      allocate_estimates(included, currency)
+      # Unconverted eligible assets are valued in their own currency only.
+      # Never add these groups to the converted subtotal or determine Nisab from them.
+      result[:unconverted_groups] = original_currency_groups(items)
+      if reasons.any?
+        if threshold
+          begin
+            amount, evidence = valuation(threshold, currency, date)
+            result.merge!(nisab: amount, nisab_evidence: evidence)
+          rescue CurrencyConverter::MissingRate
+            result[:reasons] |= ["missing_exchange_rate"]
+          rescue ArgumentError
+            result[:reasons] |= ["invalid_valuation_input"]
+          end
+        end
+        return result
+      end
 
-      total = items.sum(BigDecimal("0")) { |i| i.fetch(:attributed_amount, 0) }
       result[:zakatable_wealth] = total
       return review(result, "missing_nisab") unless threshold
-      amount, evidence = valuation(threshold, currency, date)
+      begin
+        amount, evidence = valuation(threshold, currency, date)
+      rescue ArgumentError
+        return review(result, "invalid_valuation_input")
+      end
       result.merge!(nisab: amount, nisab_evidence: evidence, nisab_met: total >= amount)
       raw = total >= amount ? total * @rules.rate : BigDecimal("0")
       result[:estimated_zakat] = rounded(raw, currency)
@@ -103,12 +134,16 @@ module Zakat
           return item.merge(reason_code: "unknown_ownership") unless share&.between?(0, 1)
           return item.merge(classification: "excluded", reason_code: "not_owned") if share.zero?
         else
-          return item.merge(reason_code: "needs_review")
+          return item.merge(reason_code: kind == "investment_gold" ? "gold_valuation_requires_review" : "needs_review")
         end
         balance = decimal(asset[:balance])
-        return item.merge(reason_code: "invalid_balance") unless balance && !balance.negative?
+        return item.merge(reason_code: "invalid_balance") unless balance
+        return item.merge(reason_code: "negative_balance") if balance.negative?
         return item.merge(reason_code: "unsupported_currency") unless CurrencyConverter::MINOR_UNITS.key?(asset[:currency])
         item.merge!(source_balance: balance, source_currency: asset[:currency], ownership_fraction: share)
+        item[:evidence] = item[:evidence].merge(original_owned_amount: (balance * share).to_s("F"),
+          original_rate_illustration: rounded(balance * share * @rules.rate, asset[:currency]).to_s("F"),
+          calculation_rate: @rules.rate.to_s("F"))
         fx = @converter.convert(amount: FoundationServices.owned_amount(balance: balance, percentage: share * 100), from: asset[:currency], to: currency,
           date: date, purpose: :aggregation, aggregation_policy: @aggregation)
         item.merge(classification: "included", reason_code: "zakatable", attributed_amount: fx.amount,
@@ -117,6 +152,33 @@ module Zakat
         item.merge(reason_code: "missing_exchange_rate")
       rescue CurrencyConverter::AggregationPolicyRequired
         item.merge(reason_code: "aggregation_policy_required")
+      end
+
+      def original_currency_groups(items)
+        items.select { |item| item[:classification] == "unresolved" &&
+          item.dig(:evidence, :original_owned_amount) }.group_by { |item| item[:source_currency] }.sort.to_h.transform_values do |group|
+          ordered = group.sort_by { |item| item[:asset_key] }
+          values = ordered.map { |item| BigDecimal(item[:evidence][:original_owned_amount]) }
+          currency = ordered.first.fetch(:source_currency)
+          estimates = AmountBreakdown.allocate(values, rate: @rules.rate,
+            digits: CurrencyConverter::MINOR_UNITS.fetch(currency))
+          ordered.zip(estimates).each do |item, amount|
+            item[:evidence] = item[:evidence].merge(original_rate_illustration: amount.to_s("F"),
+              original_estimate_rounding: "group_largest_remainder")
+          end
+          { wealth: values.sum(BigDecimal("0")).to_s("F"),
+            estimate: estimates.sum(BigDecimal("0")).to_s("F"), count: ordered.size }
+        end
+      end
+
+      def allocate_estimates(items, currency)
+        ordered = items.sort_by { |item| item[:asset_key] }
+        values = AmountBreakdown.allocate(ordered.map { |item| item[:attributed_amount] },
+          rate: @rules.rate, digits: CurrencyConverter::MINOR_UNITS.fetch(currency))
+        ordered.zip(values).each do |item, amount|
+          item[:evidence] = item[:evidence].merge(estimate_amount: amount.to_s("F"),
+            estimate_currency: currency, estimate_rounding: "group_largest_remainder")
+        end
       end
 
       def decimal(value)

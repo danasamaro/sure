@@ -15,11 +15,33 @@
       <% end %>
     </div>
     <dl class="text-sm grid grid-cols-2 gap-x-6 gap-y-1">
-      <dt class="text-secondary">Zakatable wealth</dt><dd class="text-primary"><%= zakat_money(a.zakatable_total, a.currency) %></dd>
+      <dt class="text-secondary"><%= a.outcome == :incomplete ? "Full eligible wealth (if available)" : "Zakatable wealth" %></dt><dd class="text-primary"><%= zakat_money(a.zakatable_total, a.currency) %></dd>
       <dt class="text-secondary">Nisab</dt><dd class="text-primary"><%= zakat_money(a.nisab, a.currency) %></dd>
       <dt class="text-secondary">Rate</dt><dd class="text-primary"><%= a.zakat_rate ? "#{(a.zakat_rate * 100).to_s('F')}%" : "—" %></dd>
     </dl>
   </div>
+  <% if a.outcome == :incomplete %>
+    <div class="mt-4 border-t border-tertiary pt-4 space-y-2 text-sm">
+      <h3 class="font-medium text-primary">Confirmed subtotal — exact assessment-date balances</h3>
+      <p class="text-secondary"><%= a.included_count %> included · <%= a.excluded_count %> excluded · <%= a.unresolved_count %> unresolved</p>
+      <p class="text-primary">Subtotal: <%= zakat_money(a.confirmed_subtotal, a.currency) %></p>
+      <p class="text-primary">Illustrative estimate: <%= zakat_money(a.illustrative_subtotal_estimate, a.currency) %></p>
+      <p class="text-warning">Only successfully valued assets are counted. The subtotal and rate illustration are not a complete assessment or Zakat due. Missing assets, rates and approvals may change the result.</p>
+      <% if a.confirmed_subtotal.nil? %><p class="text-secondary">No eligible exact-date balance could be counted in this assessment. Current account estimates are available separately.</p><% end %>
+    </div>
+  <% end %>
+  <% if a.unconverted_groups.any? %>
+    <div class="mt-4 border-t border-tertiary pt-4 space-y-2 text-sm">
+      <h3 class="font-medium text-primary">Exact-date estimates — original currencies</h3>
+      <p class="text-secondary">Eligible owned balances that could not be converted. These amounts are separate from the converted subtotal, and are not payable Zakat.</p>
+      <% a.unconverted_groups.each do |currency, group| %>
+        <div class="flex flex-wrap justify-between gap-2 text-primary">
+          <span><%= currency %> · <%= group["count"] %> assets · <%= zakat_money(group["wealth"].to_d, currency) %> owned wealth</span>
+          <span>Estimate: <%= zakat_money(group["estimate"].to_d, currency) %></span>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
   <% if a.reasons.any? %>
     <ul class="mt-4 text-sm text-warning list-disc pl-5">
       <% a.reasons.each do |code| %><li><%= zakat_reason(code) %></li><% end %>

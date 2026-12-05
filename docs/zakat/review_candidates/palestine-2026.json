@@ -1,0 +1,25 @@
+{
+  "status": "draft_source_catalog_not_importable",
+  "nisab": {
+    "country": "PS",
+    "decision": "1-235",
+    "decision_date": "2026-02-12",
+    "announced_amount": "7000",
+    "currency": "JOD",
+    "benchmark_fine_gold_grams": "85",
+    "source": "https://www.darifta.ps/majles/show.php?id=481",
+    "effective_to": null,
+    "verified_for_assessment_date": false,
+    "note": "Published for 1447 AH / 2026; the decision allows adjustment as gold changes. Confirm applicability for the exact assessment date before import. Null here is unknown, not an open-ended validity period."
+  },
+  "fx_source": "https://www.pma.ps/currency-exchange-rates",
+  "hijri_source": "https://www.darifta.ps/press/taqweem2026/riznama2026.pdf",
+  "hijri_note": "Published calendar candidate; actual month-start announcements and country policy still need review. No dates inferred.",
+  "fiqh_sources": {
+    "trade_goods": "https://aliftaa.jo/research-fatwas/3712/",
+    "shares": "https://iifa-aifi.org/1707.html",
+    "long_term_shares": "https://iifa-aifi.org/ar/2093.html",
+    "restricted_accounts": "https://iifa-aifi.org/ar/2171.html",
+    "cryptocurrency": "https://iifa-aifi.org/ar/5192.html"
+  }
+}

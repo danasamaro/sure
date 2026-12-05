@@ -1,0 +1,53 @@
+<% assessment_id = local_assigns[:assessment_id] %>
+<% apply_path = assessment_id ? zakat_assessment_path(assessment_id, current_preview: 1, investment_preview: 1) : zakat_path(investment_preview: 1) %>
+<% clear_path = assessment_id ? zakat_assessment_path(assessment_id, current_preview: 1) : zakat_path %>
+<%= render DS::Card.new do %>
+  <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+    <h2 class="text-lg font-medium text-primary">Confirmed assets — current balance estimate</h2>
+    <div class="flex flex-wrap gap-2">
+      <%= link_to "Calculate with Investment Defaults", apply_path, class: "font-medium rounded-lg px-3 py-2 text-sm border border-secondary text-primary hover:bg-surface-hover" %>
+      <% if hypothetical %><%= link_to "Clear preview", clear_path, class: "text-sm text-primary underline self-center" %><% end %>
+    </div>
+  </div>
+  <p class="text-sm text-secondary mb-2">Viewed on <%= preview_date %> (Sure family time zone). Uses the current balances shown on Sure accounts; their actual valuation dates may differ. Only saved, compatible eligible classifications and confirmed ownership are included. No fallback is used for the stored assessment.</p>
+  <p class="text-sm text-warning mb-3">Illustrative 2.5% only, before Nisab, Hawl and religious review. Currencies are not combined. Not Zakat due.</p>
+  <% if confirmed.totals.empty? %>
+    <p class="text-sm text-secondary">No confirmed eligible assets with valid current balances and confirmed ownership. Review and save your assets first.</p>
+  <% else %>
+    <% confirmed.totals.each do |currency, total| %>
+      <div class="flex flex-wrap justify-between gap-2 py-2 border-b border-tertiary text-primary">
+        <span><%= currency %> confirmed wealth: <%= zakat_money(total[:wealth], currency) %> (<%= total[:count] %> assets)</span>
+        <span>Illustrative estimate: <%= zakat_money(total[:estimate], currency) %></span>
+      </div>
+    <% end %>
+  <% end %>
+  <div class="mt-3 border border-secondary rounded-lg p-3">
+    <% fx_path = assessment_id ? zakat_assessment_path(assessment_id, current_preview: 1, reference_fx: 1, investment_preview: (1 if hypothetical)) : zakat_path(reference_fx: 1, investment_preview: (1 if hypothetical)) %>
+    <%= link_to "Fetch latest official reference FX", fx_path, class: "underline text-primary" %>
+    <p class="text-xs text-secondary">Converted reference estimate only; not a payable assessment or approval of currency aggregation.</p>
+    <% if @reference_fx_error %>
+      <p class="text-warning text-sm">No usable recent reference fixing available. Original currency estimates remain available.</p>
+    <% elsif @reference_fx %>
+      <p class="text-sm text-secondary">Published <%= @reference_fx[:published_at].iso8601 %> · <%= link_to "Official source", Zakat::ReferenceFx::URL, class: "underline" %></p>
+      <% @reference_fx[:rows].each do |row| %>
+        <p class="text-sm text-primary"><%= zakat_money(row[:wealth], row[:from]) %> × <%= row[:rate].round(10).to_s("F") %> = <%= zakat_money(row[:converted], @reference_fx[:currency]) %></p>
+      <% end %>
+      <p class="text-primary font-medium">Converted illustrative wealth: <%= zakat_money(@reference_fx[:wealth], @reference_fx[:currency]) %></p>
+      <p class="text-primary font-medium">Illustrative 2.5%: <%= zakat_money(@reference_fx[:estimate], @reference_fx[:currency]) %></p>
+      <% if @reference_nisab %>
+        <p class="text-sm text-secondary mt-2">Published Palestinian Nisab announcement: 7,000 JOD (12 February 2026), equivalent to <%= zakat_money(@reference_nisab, @reference_fx[:currency]) %> at this fixing. <%= link_to "Decision 1-235", "https://www.darifta.ps/majles/show.php?id=481", class: "underline" %>. Applicability on the assessment date has not been reviewed; this is not the verified Nisab and does not establish that Nisab or Hawl is met.</p>
+      <% end %>
+    <% end %>
+  </div>
+  <details open class="mt-3 text-sm text-secondary">
+    <summary class="cursor-pointer text-primary">Current account breakdown (<%= confirmed.entries.size %>)</summary>
+    <p class="text-xs text-secondary">Amounts are estimates only. Per-account rounding is allocated so the displayed amounts sum to the currency total.</p>
+    <% confirmed.entries.each do |entry| %>
+      <%= render "zakat/preview_entry", entry: entry %>
+    <% end %>
+  </details>
+  <p class="mt-3 text-sm"><%= link_to "Review and save assets", zakat_assets_path, class: "underline text-primary" %></p>
+<% end %>
+<% if hypothetical %>
+  <%= render "zakat/investment_preview", preview: hypothetical %>
+<% end %>

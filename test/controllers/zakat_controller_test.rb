@@ -29,7 +29,7 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
       patch zakat_settings_path, params: valid_params(madhhab: m)
       assert_response :unprocessable_entity
     end
-    patch zakat_settings_path, params: valid_params(base_currency: "EUR")
+    patch zakat_settings_path, params: valid_params(base_currency: "CHF")
     assert_response :unprocessable_entity
     patch zakat_settings_path, params: valid_params(country: "JOR")
     assert_response :unprocessable_entity

@@ -25,6 +25,12 @@ module Zakat
     def zakatable_total = row.zakatable_total
     def zakat_due = row.due_amount
     def estimated_zakat = decimal(@evidence["estimated_zakat"])
+    def confirmed_subtotal = decimal(@evidence["confirmed_subtotal"])
+    def illustrative_subtotal_estimate = decimal(@evidence["illustrative_subtotal_estimate"])
+    def unconverted_groups = @evidence.fetch("unconverted_groups", {})
+    def included_count = @evidence.fetch("included_count") { items.count { |item| item.classification == "included" } }
+    def excluded_count = @evidence.fetch("excluded_count") { items.count { |item| item.classification == "excluded" } }
+    def unresolved_count = @evidence.fetch("unresolved_count") { items.count { |item| item.classification == "unresolved" } }
     def zakat_rate = decimal(@evidence["zakat_rate"])
     def madhhab = @evidence["madhhab"]
     def rule_version = @evidence["rule_version"]
@@ -33,7 +39,7 @@ module Zakat
     def nisab_evidence = @evidence["nisab_evidence"] || {}
     def rule_record = @rule_record ||= row.rule_version_id && AssessmentRunner::Version.find_by(id: row.rule_version_id)
     def rule_status = rule_record&.status || "unapproved"
-    def rule_sources = rule_record&.source_refs || []
+    def rule_sources = @evidence.fetch("rule_sources") { rule_record&.source_refs || [] }
     def engine_status = @evidence["status"]
     def nisab_met = @evidence["nisab_met"]
     def hawl_completed = @evidence["hawl_completed"]

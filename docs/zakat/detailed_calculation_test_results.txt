@@ -1,0 +1,100 @@
+=== test/services/zakat/asset_compatibility_test.rb
+Run options: --seed 31867
+
+# Running:
+
+.....
+
+Finished in 0.000877s, 5698.3953 runs/s, 26212.6185 assertions/s.
+
+5 runs, 23 assertions, 0 failures, 0 errors, 0 skips
+=== test/services/zakat/auto_classification_test.rb
+Run options: --seed 14614
+
+# Running:
+
+...
+
+Finished in 0.001013s, 2960.1738 runs/s, 80911.4177 assertions/s.
+
+3 runs, 82 assertions, 0 failures, 0 errors, 0 skips
+=== test/services/zakat/calculator_test.rb
+Run options: --seed 6375
+
+# Running:
+
+.........
+
+Finished in 0.029439s, 305.7120 runs/s, 1698.4003 assertions/s.
+
+9 runs, 50 assertions, 0 failures, 0 errors, 0 skips
+=== test/services/zakat/detailed_breakdown_test.rb
+Run options: --seed 33590
+
+# Running:
+
+.......
+
+Finished in 0.002727s, 2567.2632 runs/s, 11369.3085 assertions/s.
+
+7 runs, 31 assertions, 0 failures, 0 errors, 0 skips
+=== test/services/zakat/hawl_history_provider_test.rb
+Run options: --seed 21009
+
+# Running:
+
+.
+
+Finished in 0.000754s, 1325.6024 runs/s, 3976.8073 assertions/s.
+
+1 runs, 3 assertions, 0 failures, 0 errors, 0 skips
+=== test/services/zakat/partial_calculation_test.rb
+Run options: --seed 63414
+
+# Running:
+
+.......
+
+Finished in 0.001651s, 4239.8495 runs/s, 27256.1753 assertions/s.
+
+7 runs, 45 assertions, 0 failures, 0 errors, 0 skips
+=== test/services/zakat/stage2_currency_nisab_hawl_test.rb
+Run options: --seed 9382
+
+# Running:
+
+..........
+
+Finished in 0.010633s, 940.4661 runs/s, 4232.0972 assertions/s.
+
+10 runs, 45 assertions, 0 failures, 0 errors, 0 skips
+=== test/services/zakat/stage2_rules_test.rb
+Run options: --seed 44396
+
+# Running:
+
+....
+
+Finished in 0.000990s, 4040.1633 runs/s, 21210.8571 assertions/s.
+
+4 runs, 21 assertions, 0 failures, 0 errors, 0 skips
+=== test/zakat/currency_converter_test.rb
+Run options: --seed 15829
+
+# Running:
+
+...........
+
+Finished in 0.001033s, 10648.6685 runs/s, 10648.6685 assertions/s.
+
+11 runs, 11 assertions, 0 failures, 0 errors, 0 skips
+=== test/zakat/foundation_services_test.rb
+Run options: --seed 42802
+
+# Running:
+
+.............
+
+Finished in 0.001645s, 7903.6340 runs/s, 9727.5496 assertions/s.
+
+13 runs, 16 assertions, 0 failures, 0 errors, 0 skips

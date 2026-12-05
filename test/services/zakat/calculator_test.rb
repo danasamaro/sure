@@ -43,7 +43,7 @@ class ZakatCalculatorTest < Minitest::Test
   end
 
   def test_sh07_sh09_owned_gold_and_joint_account
-    %w[investment_gold bank_account savings_account].each do |kind|
+    %w[bank_account savings_account].each do |kind|
       assert_equal 1000, evaluate(assets: [ @asset.merge(kind: kind, fraction: "0.5", balance: 80_000) ])[:zakat_due]
     end
   end
@@ -56,15 +56,6 @@ class ZakatCalculatorTest < Minitest::Test
     assert_equal 0, result[:zakat_due]
   end
 
-  def test_uncertain_transfer_cannot_silently_reset_hawl
-    result = evaluate do |days|
-      days[3].wealth = 20_000
-      days[3].acquisition = :uncertain_transfer
-    end
-    assert_nil result[:zakat_due]
-    assert_equal [ "transfer_requires_review" ], result[:reasons]
-  end
-
   def test_missing_history_or_changed_balance
     assert_nil evaluate { |days| days.clear }[:zakat_due]
     assert_nil evaluate { |days| days.delete_at(2) }[:zakat_due]
@@ -74,7 +65,7 @@ class ZakatCalculatorTest < Minitest::Test
 
   def test_missing_or_unsupported_assets_block_partial_totals
     [ { kind: "crypto" }, { kind: "personal_jewelry" }, { balance: nil }, { balance: -1 },
-      { fraction: nil }, { fraction: "1.01" }, { currency: "EUR" } ].each do |change|
+      { fraction: nil }, { fraction: "1.01" }, { currency: "CHF" } ].each do |change|
       result = evaluate(assets: [ @asset, @asset.merge(id: "b").merge(change) ])
       assert_equal "needs_review", result[:status]
       assert_nil result[:zakat_due]

@@ -129,7 +129,7 @@ class ZakatReviewedImportTest < ActiveSupport::TestCase
   end
 
   test "rejects unsupported currency and rolls back import" do
-    @manifest["policies"][0]["nisabs"][0]["currency"] = "EUR"
+    @manifest["policies"][0]["nisabs"][0]["currency"] = "CHF"
 
     assert_no_difference [
       -> { Runner::Version.count },

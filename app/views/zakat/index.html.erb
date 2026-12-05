@@ -4,17 +4,20 @@
       <h1 class="text-xl lg:text-3xl font-medium text-primary">Zakat</h1>
       <p class="text-sm lg:text-base text-secondary">Estimates are calculated by the backend engine from your Sure accounts.</p>
     </div>
-    <div class="flex gap-2">
+    <div class="flex flex-wrap gap-2">
       <%= link_to "Settings", zakat_settings_path, class: "font-medium rounded-lg px-3 py-2 text-sm text-primary border border-secondary hover:bg-surface-hover" %>
       <% if @profile %>
         <%= link_to "Assets", zakat_assets_path, class: "font-medium rounded-lg px-3 py-2 text-sm text-primary border border-secondary hover:bg-surface-hover" %>
-        <%= button_to "Calculate today", zakat_assessments_path, method: :post, class: "font-medium rounded-lg px-3 py-2 text-sm bg-inverse text-inverse hover:opacity-90 cursor-pointer" %>
+        <%= button_to "Calculate today", zakat_assessments_path, method: :post, params: (@investment_preview ? { investment_preview: "1" } : {}), class: "font-medium rounded-lg px-3 py-2 text-sm text-primary border border-secondary hover:bg-surface-hover cursor-pointer" %>
       <% end %>
     </div>
   </div>
 <% end %>
 
 <div class="space-y-4">
+  <% if @confirmed_preview %>
+    <%= render "zakat/current_estimates", confirmed: @confirmed_preview, hypothetical: @investment_preview, preview_date: @preview_date %>
+  <% end %>
   <% unless @profile %>
     <%= render DS::Alert.new(variant: :info, message: "Set your madhhab, currency and country to begin.") %>
   <% end %>

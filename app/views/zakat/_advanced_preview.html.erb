@@ -1,0 +1,30 @@
+<% methods = Zakat::AdvancedValuation.allowed_methods(row.account.accountable_type) %>
+<% if methods.any? && row.account.classification == 'asset' %>
+  <details class="mt-4 border-t border-secondary pt-3" <%= 'open' if @advanced_account_id == row.account.id %>>
+    <summary class="cursor-pointer text-primary text-sm">Advanced valuation — draft estimate</summary>
+    <p class="text-xs text-secondary my-2">Enter evidence for the selected method only, in <%= row.account.currency %>. Ownership comes from the saved share. Nothing is saved or added to the payable assessment.</p>
+    <% if @advanced_account_id == row.account.id %>
+      <% if @advanced_error %><p class="text-warning"><%= @advanced_error %></p><% end %>
+      <% if @advanced_result %>
+        <p class="text-primary">Owned value: <%= zakat_money(BigDecimal(@advanced_result[:owned_value]), @advanced_result[:currency]) %></p>
+        <p class="text-primary">Illustrative 2.5%: <%= zakat_money(BigDecimal(@advanced_result[:illustration_unrounded]), @advanced_result[:currency]) %></p>
+        <p class="text-secondary text-xs"><%= @advanced_result[:formula] %> · source: <%= @advanced_result[:source] %></p>
+        <p class="text-warning text-sm">Zakat due: not determined. Requires reviewed rule and eligibility evidence.</p>
+      <% end %>
+    <% end %>
+    <%= form_with url: zakat_asset_path(row.account.id), method: :patch, data: { turbo: false }, class: 'space-y-2' do %>
+      <%= hidden_field_tag :advanced_preview, '1' %>
+      <label class="block text-sm text-secondary">Method <%= select_tag :valuation_method, options_for_select(methods.map { |m| [m.humanize, m] }), class: 'form-field__input w-full' %></label>
+      <label class="block text-sm text-secondary">Source / valuation evidence <%= text_field_tag 'valuation[source]', nil, required: true, maxlength: 500, class: 'form-field__input w-full' %></label>
+      <% fields = { 'physical_gold' => %w[net_metal_grams karat fine_gold_price_per_gram], 'trade_shares' => %w[market_value], 'trade_property' => %w[market_value], 'trade_vehicle' => %w[market_value], 'long_term_shares' => %w[attributable_zakatable_assets], 'investment_fund' => %w[attributable_zakatable_assets], 'retirement_cash' => %w[owned_cash_before_share], 'crypto_market_value' => %w[market_value] } %>
+      <% methods.flat_map { |m| fields.fetch(m) }.uniq.each do |field| %>
+        <label class="block text-sm text-secondary"><%= field.humanize %> <%= number_field_tag "valuation[#{field}]", nil, min: 0, step: 'any', class: 'form-field__input w-full' %></label>
+      <% end %>
+      <% checks = { 'physical_gold' => [], 'trade_shares' => %w[trade_intent_at_acquisition market_value_verified no_duplicate_valuation company_zakat_not_paid], 'trade_property' => %w[trade_intent_at_acquisition market_value_verified no_duplicate_valuation], 'trade_vehicle' => %w[trade_intent_at_acquisition market_value_verified no_duplicate_valuation], 'long_term_shares' => %w[underlying_assets_verified company_zakat_not_paid no_duplicate_valuation], 'investment_fund' => %w[underlying_assets_verified company_zakat_not_paid no_duplicate_valuation], 'retirement_cash' => %w[complete_ownership_verified cash_component_verified no_duplicate_valuation], 'crypto_market_value' => %w[ownership_verified market_value_verified no_duplicate_valuation] } %>
+      <% methods.flat_map { |m| checks.fetch(m) }.uniq.each do |field| %>
+        <label class="block text-sm text-secondary"><%= check_box_tag "valuation[#{field}]", '1', false %> <%= field.humanize %></label>
+      <% end %>
+      <%= submit_tag 'Calculate advanced estimate', class: 'rounded-lg px-3 py-2 text-sm border border-secondary text-primary cursor-pointer' %>
+    <% end %>
+  </details>
+<% end %>

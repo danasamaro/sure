@@ -1,4 +1,4 @@
-﻿require 'minitest/autorun'
+require 'minitest/autorun'
 require_relative '../../../app/services/zakat/rule_classifier'
 class Stage2RulesTest < Minitest::Test
   def setup
@@ -13,7 +13,7 @@ class Stage2RulesTest < Minitest::Test
     assert @rules.reset_hawl_below_nisab?
   end
   def test_categories
-    {zakatable: %w[cash bank_account savings_account investment_gold], exempt: %w[personal_house personal_car], not_deductible: %w[credit_card_debt personal_loan_payable], needs_review: %w[stocks crypto receivables unknown]}.each do |status, kinds|
+    {zakatable: %w[cash bank_account savings_account], exempt: %w[personal_house personal_car], not_deductible: %w[credit_card_debt personal_loan_payable], needs_review: %w[stocks crypto receivables unknown investment_gold]}.each do |status, kinds|
       kinds.each { |kind| assert_equal status, @classifier.call(kind: kind)[:status] }
     end
   end
@@ -23,7 +23,7 @@ class Stage2RulesTest < Minitest::Test
     assert_equal :needs_review, @classifier.call(kind: 'personal_jewelry', permissible_personal_use: false)[:status]
   end
   def test_currencies
-    assert_equal %w[ILS JOD USD], Zakat::RuleClassifier::CURRENCIES
+    assert_equal %w[ILS JOD USD EUR GBP], Zakat::RuleClassifier::CURRENCIES
   end
 end
 

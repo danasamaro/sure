@@ -1,13 +1,25 @@
 module ZakatHelper
   REASONS = {
+    "confirm_auto" => "Review the suggestions and confirm the missing ownership percentages before saving",
+    "stale_auto_preview" => "Accounts or settings changed; reopen Auto Classify All and review again",
+    "select_assets" => "Select at least one account (maximum 500).",
+    "confirm_bulk" => "Confirm replacement of selected classifications and ownership.",
+    "invalid_ownership" => "Enter an ownership percentage between 0 and 100.",
+    "unsupported_kind" => "Choose a category compatible with the selected account type.",
+    "transfer_requires_review" => "A transfer or acquisition requires review before a final calculation.",
+    "invalid_reviewed_inputs" => "The operator’s reviewed input file is invalid or unavailable. Contact the administrator; no final amount is available.",
     "incompatible_asset_classification" => "Category or purpose does not match this account type. Review the asset and save a compatible category or Needs review.",
-    "zakatable" => "Counted: confirmed owned monetary balance",
+    "zakatable" => "Eligible category under the selected rules; valuation and conditions still required",
     "exempt" => "Excluded: exempt under the selected rules",
     "not_deductible" => "Excluded: debts are not deducted under the selected rules",
     "not_owned" => "Excluded: ownership share is zero",
     "unknown_ownership" => "Ownership share is unknown — enter your ownership percentage",
     "unconfirmed_category" => "Zakat category not confirmed — classify this asset",
+    "gold_valuation_requires_review" => "Physical gold requires verified fine weight, purity, valuation and an applicable gold aggregation/Hawl rule; not calculated",
     "needs_review" => "Needs review: no approved rule for this asset kind",
+    "negative_balance" => "Negative balance — not counted; review whether it represents a liability",
+    "invalid_current_balance" => "Current balance is missing or invalid",
+    "invalid_valuation_input" => "Valuation inputs are invalid; review the data and policy",
     "invalid_balance" => "Balance for the valuation date is missing or invalid",
     "unsupported_currency" => "Currency is not supported by the calculation engine",
     "missing_exchange_rate" => "Exchange rate for the valuation date is unavailable",
@@ -34,7 +46,8 @@ module ZakatHelper
 
   def zakat_money(amount, currency)
     return "—" if amount.nil?
-    Money.new(amount, currency).format
+    digits = Zakat::CurrencyConverter::MINOR_UNITS[currency.to_s]
+    digits ? Money.new(amount, currency).format(precision: digits) : Money.new(amount, currency).format
   rescue StandardError
     "#{amount.to_d.to_s('F')} #{currency}"
   end

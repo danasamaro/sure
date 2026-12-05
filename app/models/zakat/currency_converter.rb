@@ -12,7 +12,7 @@ module Zakat
           purpose: purpose.to_s, aggregation_policy: aggregation_policy }
       end
     end
-    MINOR_UNITS = { "ILS" => 2, "JOD" => 3, "USD" => 2 }.freeze
+    MINOR_UNITS = { "ILS" => 2, "JOD" => 3, "USD" => 2, "EUR" => 2, "GBP" => 2 }.freeze
     STORED_RATE_SOURCE = "Sure exchange_rates (provider provenance unverified)".freeze
 
     def initialize(rate_lookup: nil, minor_units: MINOR_UNITS)

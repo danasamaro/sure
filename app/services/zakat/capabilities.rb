@@ -7,7 +7,7 @@ module Zakat
     SUPPORTED_CURRENCIES = CurrencyConverter::MINOR_UNITS.keys.freeze
     # Nisab bases AssessmentRunner#approvals can actually value.
     SUPPORTED_POLICY_BASES = %w[gold authority_published].freeze
-    PURPOSES = %w[personal_use savings investment other].freeze
+    PURPOSES = %w[personal_use savings investment trading rental_income other].freeze
 
     Option = Struct.new(:key, :supported, keyword_init: true)
 
@@ -19,17 +19,13 @@ module Zakat
 
     # All currencies Sure defines; only those the converter has minor units for are usable.
     def currencies
-      codes = begin
-        Money::Currency.all.map(&:iso_code)
-      rescue StandardError
-        SUPPORTED_CURRENCIES
-      end
+      codes = Money::Currency.all_instances.map(&:iso_code)
       (SUPPORTED_CURRENCIES | codes.map { |c| c.to_s.upcase }).sort.map { |c| Option.new(key: c, supported: currency_supported?(c)) }
     end
 
-    def policies
+    def policies(country: nil, date: Date.current)
       AssessmentRunner::Policy.where.not(status: "retired").order(:policy_key, :version).map do |p|
-        Option.new(key: p.policy_key, supported: policy_supported?(p.policy_key))
+        Option.new(key: p.policy_key, supported: policy_supported?(p.policy_key, country: country, date: date))
       end.uniq(&:key)
     end
 
@@ -40,8 +36,13 @@ module Zakat
     def purpose_supported?(value) = value.blank? || PURPOSES.include?(value.to_s)
     def kind_supported?(kind) = asset_kinds.include?(kind.to_s)
 
-    def policy_supported?(key)
-      AssessmentRunner::Policy.where(policy_key: key.to_s, status: "approved", basis: SUPPORTED_POLICY_BASES).exists?
+    def policy_supported?(key, country: nil, date: Date.current)
+      versions = AssessmentRunner::Version.where(madhhab: Rules::Shafii::KEY, version: Rules::Shafii::VERSION,
+        artifact_digest: Rules::Shafii.artifact_digest, status: "approved").where("effective_from <= ? AND (effective_to IS NULL OR effective_to > ?)", date, date)
+      policies = AssessmentRunner::Policy.where(rule_version_id: versions.select(:id), policy_key: key.to_s,
+        status: "approved", basis: SUPPORTED_POLICY_BASES).where("effective_from <= ? AND (effective_to IS NULL OR effective_to > ?)", date, date)
+      policies = policies.where("(basis = ? AND country = ?) OR (basis = ? AND (country IS NULL OR country = ?))", "authority_published", country, "gold", country)
+      policies.limit(2).count == 1
     end
   end
 end

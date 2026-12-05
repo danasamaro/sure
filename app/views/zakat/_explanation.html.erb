@@ -1,13 +1,14 @@
 <% a = assessment %>
 <%= render DS::Card.new do %>
   <h2 class="text-lg font-medium text-primary mb-3">Per-asset breakdown</h2>
+  <p class="text-sm text-secondary mb-3">Estimates are not payable amounts. Converted estimates allocate rounding across the included group; original-currency illustrations are not included in the converted total. Unresolved assets are never counted as zero. Historical records without stored detail display Not calculated.</p>
   <div class="overflow-x-auto">
     <table class="w-full text-sm">
       <thead class="text-secondary text-left"><tr>
-        <th class="py-2 pr-3">Account</th><th class="pr-3">Result</th><th class="pr-3">Original</th><th class="pr-3">Rate (date)</th><th class="pr-3">Share</th><th class="pr-3">Counted</th><th>Why</th>
+        <th class="py-2 pr-3">Account</th><th class="pr-3">Result</th><th class="pr-3">Original</th><th class="pr-3">Rate (date)</th><th class="pr-3">Share</th><th class="pr-3">Counted</th><th class="pr-3">Zakat estimate</th><th class="pr-3">Zakat due</th><th>Why / calculation</th>
       </tr></thead>
       <tbody class="text-primary">
-        <% names = Current.user.accessible_accounts.where(id: a.items.map(&:account_id)).pluck(:id, :name).to_h %>
+        <% names = Current.user.accessible_accounts.where(family_id: a.row.family_id, id: a.items.map(&:account_id)).pluck(:id, :name).to_h %>
         <% a.items.each do |i| %>
           <tr class="border-t border-tertiary align-top">
             <td class="py-2 pr-3"><%= names[i.account_id] || i.asset_key %></td>
@@ -16,7 +17,10 @@
             <td class="pr-3"><%= i.fx_rate ? "#{i.fx_rate.to_s('F')} (#{i.fx_date})" : "—" %></td>
             <td class="pr-3"><%= i.ownership_fraction ? "#{(i.ownership_fraction * 100).to_s('F')}%" : "—" %></td>
             <td class="pr-3"><%= zakat_money(i.attributed_amount, a.currency) %></td>
-            <td><%= zakat_reason(i.reason_code) %></td>
+            <% evidence = i.evidence || {} %>
+            <td class="pr-3"><% if evidence["estimate_amount"] %><%= zakat_money(BigDecimal(evidence["estimate_amount"]), evidence["estimate_currency"]) %><% elsif evidence["original_rate_illustration"] %><%= zakat_money(BigDecimal(evidence["original_rate_illustration"]), i.source_currency) %> (original currency only)<% else %>Not calculated<% end %></td>
+            <td class="pr-3"><% if a.outcome != :incomplete && evidence["due_amount"] %><%= zakat_money(BigDecimal(evidence["due_amount"]), evidence["due_currency"]) %><% else %>Not determined<% end %></td>
+            <td><%= zakat_reason(i.reason_code) %><% if i.source_balance && i.ownership_fraction %><p class="text-xs text-secondary"><%= i.source_balance.to_s("F") %> <%= i.source_currency %> × <%= (i.ownership_fraction * 100).to_s("F") %>%<% if i.fx_rate %> × <%= i.fx_rate.to_s("F") %> FX<% end %><% if evidence["calculation_rate"] %> × <%= (BigDecimal(evidence["calculation_rate"]) * 100).to_s("F") %>% rate<% end %></p><% end %></td>
           </tr>
         <% end %>
       </tbody>

@@ -1,8 +1,22 @@
-<div class="space-y-3">
+<div class="space-y-3" data-controller="zakat-bulk">
+  <%= form_with url: zakat_asset_path("bulk"), method: :patch, id: "zakat-bulk-form", class: "border border-secondary rounded-lg p-3 space-y-3", data: { controller: "zakat-asset", zakat_asset_purposes_value: Zakat::AssetCompatibility::PURPOSES.to_json } do |f| %>
+    <h2 class="font-medium text-primary">Bulk classification</h2>
+    <p class="text-sm text-secondary">For mixed account types, use Auto Classify All above. This manual form requires compatible account types. Select accounts below. This replaces the saved category, purpose and ownership of every selected account. Unsupported categories remain Needs review.</p>
+    <label class="text-sm text-primary"><input type="checkbox" data-action="change->zakat-bulk#toggleAll"> Select all accounts</label>
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+      <div><%= f.label :kind, "Category", class: "block text-xs text-secondary" %>
+        <%= f.select :kind, [["Needs review", "unknown"]] + Zakat::AssetCompatibility::KINDS.values.flatten.uniq.map { |k| [Zakat::AssetCompatibility.label(k) + (Zakat::Capabilities.kind_supported?(k) ? "" : " (Needs review)"), k] }, {}, class: "form-field__input w-full", data: { zakat_asset_target: "kind", action: "change->zakat-asset#refresh" } %></div>
+      <div><%= f.label :purpose, "Purpose", class: "block text-xs text-secondary" %><%= f.select :purpose, Zakat::Capabilities::PURPOSES.map { |p| [p.humanize, p] }, { include_blank: true }, class: "form-field__input w-full", data: { zakat_asset_target: "purpose" } %></div>
+      <div><%= f.label :ownership_percent, "Ownership %", class: "block text-xs text-secondary" %><%= f.number_field :ownership_percent, min: 0, max: 100, step: "any", required: true, class: "form-field__input w-full" %></div>
+    </div>
+    <div data-zakat-asset-target="jewelry" hidden><label class="text-sm text-primary"><%= f.check_box :permissible_personal_use, { data: { zakat_asset_target: "checkbox" } }, "1", "0" %> Permissible personal use (jewelry)</label></div>
+    <label class="text-sm text-primary"><%= f.check_box :confirm_bulk, { required: true }, "1", "0" %> I confirm replacing the selected accounts' classifications and ownership.</label>
+    <%= f.submit "Save selected assets", class: "font-medium rounded-lg px-3 py-2 text-sm border border-secondary text-primary cursor-pointer" %>
+  <% end %>
   <% rows.each do |row| %>
     <%= render DS::Card.new do %>
       <div class="flex flex-wrap justify-between gap-2 mb-3">
-        <div><p class="font-medium text-primary"><%= row.account.name %></p>
+        <div><label class="font-medium text-primary"><input type="checkbox" name="account_ids[]" value="<%= row.account.id %>" form="zakat-bulk-form" data-zakat-bulk-target="account"> <%= row.account.name %></label>
           <p class="text-sm text-secondary"><%= row.account.accountable_type.underscore.humanize %> · <%= zakat_money(row.account.balance, row.account.currency) %></p></div>
         <div class="text-sm text-right">
           <p class="text-primary"><%= row.status.to_s.humanize %></p>
@@ -12,7 +26,7 @@
       </div>
       <%= form_with url: zakat_asset_path(row.account.id), method: :patch, class: "grid grid-cols-1 sm:grid-cols-5 gap-2 items-end", data: { controller: "zakat-asset", zakat_asset_purposes_value: Zakat::AssetCompatibility::PURPOSES.to_json } do |f| %>
         <div><%= f.label :kind, "Category", class: "block text-xs text-secondary" %>
-          <%= f.select :kind, [["Needs review", "unknown"]] + Zakat::AssetCompatibility.kinds(row.account.accountable_type).map { |k| [ k.humanize, k ] }, { selected: Zakat::AssetCompatibility.kinds(row.account.accountable_type).include?(row.asset&.kind) ? row.asset.kind : "unknown" }, class: "form-field__input w-full", data: { zakat_asset_target: "kind", action: "change->zakat-asset#refresh" } %></div>
+          <%= f.select :kind, [["Needs review", "unknown"]] + Zakat::AssetCompatibility.kinds(row.account.accountable_type).map { |k| [ Zakat::AssetCompatibility.label(k) + (Zakat::Capabilities.kind_supported?(k) ? "" : " (Needs review)"), k ] }, { selected: Zakat::AssetCompatibility.kinds(row.account.accountable_type).include?(row.asset&.kind) ? row.asset.kind : "unknown" }, class: "form-field__input w-full", data: { zakat_asset_target: "kind", action: "change->zakat-asset#refresh" } %></div>
         <div><%= f.label :purpose, "Purpose", class: "block text-xs text-secondary" %>
           <%= f.select :purpose, Zakat::Capabilities::PURPOSES.map { |p| [ p.humanize, p ] }, { selected: row.asset&.purpose, include_blank: true }, class: "form-field__input w-full", data: { zakat_asset_target: "purpose" } %></div>
         <div><%= f.label :ownership_percent, "Your ownership %", class: "block text-xs text-secondary" %>
@@ -20,8 +34,10 @@
         <div data-zakat-asset-target="jewelry" <%= "hidden" unless row.asset&.kind == "personal_jewelry" && Zakat::AssetCompatibility.kinds(row.account.accountable_type).include?("personal_jewelry") %>>
           <label class="text-xs text-secondary flex items-center gap-2"><%= f.check_box :permissible_personal_use, { checked: row.asset&.details&.dig("permissible_personal_use"), data: { zakat_asset_target: "checkbox" } }, "1", "0" %> Permissible personal use (jewelry)</label>
         </div>
+        <% if row.asset && !Zakat::AssetCompatibility.kinds(row.account.accountable_type).include?(row.asset.kind) && row.asset.kind != "unknown" %><p class="text-xs text-secondary">Previously saved: <%= row.asset.kind.humanize %>. Review before replacing.</p><% end %>
         <%= f.submit "Save", class: "font-medium rounded-lg px-3 py-2 text-sm border border-secondary text-primary cursor-pointer" %>
       <% end %>
+      <%= render "zakat/advanced_preview", row: row %>
     <% end %>
   <% end %>
 </div>

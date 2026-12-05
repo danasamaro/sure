@@ -1,0 +1,130 @@
+== test/services/zakat/advanced_valuation_test.rb ==
+Run options: --seed 10722
+
+# Running:
+
+......
+
+Finished in 0.001341s, 4475.9251 runs/s, 11935.8003 assertions/s.
+
+6 runs, 16 assertions, 0 failures, 0 errors, 0 skips
+== test/services/zakat/asset_compatibility_test.rb ==
+Run options: --seed 55906
+
+# Running:
+
+.....
+
+Finished in 0.000744s, 6721.8034 runs/s, 30920.2955 assertions/s.
+
+5 runs, 23 assertions, 0 failures, 0 errors, 0 skips
+== test/services/zakat/auto_classification_test.rb ==
+Run options: --seed 59538
+
+# Running:
+
+...
+
+Finished in 0.000827s, 3626.8503 runs/s, 99133.9082 assertions/s.
+
+3 runs, 82 assertions, 0 failures, 0 errors, 0 skips
+== test/services/zakat/calculator_test.rb ==
+Run options: --seed 46788
+
+# Running:
+
+.........
+
+Finished in 0.027260s, 330.1500 runs/s, 1797.4833 assertions/s.
+
+9 runs, 49 assertions, 0 failures, 0 errors, 0 skips
+== test/services/zakat/detailed_breakdown_test.rb ==
+Run options: --seed 33418
+
+# Running:
+
+.......
+
+Finished in 0.002642s, 2649.9593 runs/s, 11735.5341 assertions/s.
+
+7 runs, 31 assertions, 0 failures, 0 errors, 0 skips
+== test/services/zakat/final_readiness_test.rb ==
+Run options: --seed 2756
+
+# Running:
+
+....
+
+Finished in 0.001489s, 2685.7192 runs/s, 9400.0171 assertions/s.
+
+4 runs, 14 assertions, 0 failures, 0 errors, 0 skips
+== test/services/zakat/fx_candidates_test.rb ==
+Run options: --seed 34138
+
+# Running:
+
+...
+
+Finished in 0.198936s, 15.0803 runs/s, 30.1605 assertions/s.
+
+3 runs, 6 assertions, 0 failures, 0 errors, 0 skips
+== test/services/zakat/hawl_history_provider_test.rb ==
+Run options: --seed 11784
+
+# Running:
+
+.
+
+Finished in 0.000733s, 1363.8044 runs/s, 4091.4131 assertions/s.
+
+1 runs, 3 assertions, 0 failures, 0 errors, 0 skips
+== test/services/zakat/partial_calculation_test.rb ==
+Run options: --seed 38327
+
+# Running:
+
+.......
+
+Finished in 0.001788s, 3914.4218 runs/s, 25164.1401 assertions/s.
+
+7 runs, 45 assertions, 0 failures, 0 errors, 0 skips
+== test/services/zakat/reference_fx_test.rb ==
+Run options: --seed 57900
+
+# Running:
+
+...
+
+Finished in 0.001387s, 2163.3877 runs/s, 8653.5508 assertions/s.
+
+3 runs, 12 assertions, 0 failures, 0 errors, 0 skips
+== test/services/zakat/stage2_currency_nisab_hawl_test.rb ==
+Run options: --seed 54621
+
+# Running:
+
+..........
+
+Finished in 0.009962s, 1003.7807 runs/s, 4517.0133 assertions/s.
+
+10 runs, 45 assertions, 0 failures, 0 errors, 0 skips
+== test/services/zakat/stage2_rules_test.rb ==
+Run options: --seed 2031
+
+# Running:
+
+....
+
+Finished in 0.000806s, 4965.7303 runs/s, 26070.0838 assertions/s.
+
+4 runs, 21 assertions, 0 failures, 0 errors, 0 skips
+== test/services/zakat/submission_readiness_test.rb ==
+Run options: --seed 11191
+
+# Running:
+
+......
+
+Finished in 0.004188s, 1432.5806 runs/s, 6685.3762 assertions/s.
+
+6 runs, 28 assertions, 0 failures, 0 errors, 0 skips

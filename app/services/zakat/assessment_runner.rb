@@ -57,9 +57,19 @@ module Zakat
 
         assets = snapshot(user, profile, date)
         version, policy, record = approvals(profile, date)
-        calendar = OfficialHijriCalendar.new(country: profile.country,
-          month_starts: @months || @reviewed_inputs.months(profile.country))
-        engine_for = ->(day, v) { Calculator.new(calendar: calendar, rules: @rules,
+        begin
+          calendar = OfficialHijriCalendar.new(country: profile.country,
+            month_starts: @months || @reviewed_inputs.months(profile.country))
+          invalid_calendar = false
+        rescue ArgumentError
+          raise if @months # explicit internal test input must be valid
+          calendar = OfficialHijriCalendar.new(country: profile.country, month_starts: [])
+          invalid_calendar = true
+        end
+        # Production valuations use reviewed exact-date quotes only. The explicit
+        # constructor policy is an internal test hook, never accepted from HTTP.
+        converter = CurrencyConverter.new(rate_lookup: @aggregation ? nil : ->(from, to, day) { @reviewed_inputs.rate(from, to, day) })
+        engine_for = ->(day, v) { Calculator.new(calendar: calendar, rules: @rules, converter: converter,
           aggregation_policy: @aggregation || @reviewed_inputs.aggregation(v, day)) }
         engine = engine_for.call(date, version)
         history = if block_given?
@@ -71,7 +81,11 @@ module Zakat
           if today && today.wealth >= today.nisab
             HawlHistoryProvider.new(snapshot: ->(day) { snapshot(user, profile, day) },
               approvals: ->(day) { approvals(profile, day) }, engine_for: engine_for,
-              currency: profile.base_currency).call(date: date)
+              currency: profile.base_currency,
+              acquisition_review: ->(day, v, p, n, daily_assets, observation) {
+                @reviewed_inputs.acquisition(profile_id: profile.id, date: day, currency: profile.base_currency,
+                  version: v, policy: p, record: n, assets: daily_assets, observation: observation)
+              }).call(date: date)
           else
             {}
           end
@@ -82,17 +96,43 @@ module Zakat
         crossing = history.fetch(:history_starts_at_crossing, false)
         result = engine.call(date: date, currency: profile.base_currency, assets: assets,
           threshold: record&.attributes&.symbolize_keys, history: days, history_starts_at_crossing: crossing)
+        result[:reasons] |= [ "invalid_reviewed_inputs" ] if @reviewed_inputs.invalid || invalid_calendar
         result[:reasons] |= [ "unapproved_rules" ] unless version
         result[:reasons] |= [ "missing_or_ambiguous_policy" ] unless policy
+        result[:reasons] |= [ "missing_nisab" ] unless record
         if result[:reasons].any?
           result.merge!(status: "needs_review", zakat_due: nil, due_unrounded: nil, estimated_zakat: nil)
+        end
+        # Payable allocations are saved only after ALL approval and history gates.
+        result[:items].each do |item|
+          next unless result[:reasons].empty? && !result[:zakat_due].nil?
+          next if item[:classification] == "unresolved"
+          amount = if item[:classification] == "excluded" || result[:status] != "completed"
+            "0"
+          else
+            item[:evidence].fetch(:estimate_amount)
+          end
+          item[:evidence] = item[:evidence].merge(due_amount: amount, due_currency: profile.base_currency)
         end
         result[:history] = days.map(&:to_h)
         result[:history_starts_at_crossing] = crossing
         result[:policy] = policy&.attributes
         result[:rule_digest] = version&.artifact_digest
+        result[:rule_sources] = version&.source_refs || []
         persist(profile, version, record, result)
       end
+    end
+
+    # Read-only operator export. Explicit profile and user must match; no Current or HTTP parameters.
+    def review_packet(profile:, user:, from:, to:)
+      raise ArgumentError, "Profile/user mismatch" unless profile.user_id == user.id && profile.family_id == user.family_id
+      raise ArgumentError, "Unsupported profile" unless profile.madhhab == @rules.class::KEY && CurrencyConverter::MINOR_UNITS.key?(profile.base_currency)
+      calendar = OfficialHijriCalendar.new(country: profile.country, month_starts: @reviewed_inputs.months(profile.country))
+      converter = CurrencyConverter.new(rate_lookup: ->(source, target, day) { @reviewed_inputs.rate(source, target, day) })
+      engine_for = ->(day, version) { Calculator.new(calendar: calendar, rules: @rules, converter: converter,
+        aggregation_policy: @reviewed_inputs.aggregation(version, day)) }
+      ReviewPacket.new(profile: profile, snapshot: ->(day) { snapshot(user, profile, day) },
+        approvals: ->(day) { approvals(profile, day) }, engine_for: engine_for).build(from: from, to: to)
     end
 
     private
@@ -111,7 +151,7 @@ module Zakat
         version = single(version)
         return [] unless version && version.artifact_digest == @rules.class.artifact_digest
         policies = Policy.where(rule_version_id: version.id, policy_key: profile.preferred_policy_key,
-          country: [ nil, profile.country ], status: "approved")
+          country: [ nil, profile.country ], status: "approved").where("(basis = ? AND country = ?) OR basis = ?", "authority_published", profile.country, "gold")
         policy = single(effective(policies, date))
         return [ version ] unless policy
         record = single(effective(Nisab.where(policy_id: policy.id, status: "verified"), date))

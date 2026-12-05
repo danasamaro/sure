@@ -22,7 +22,7 @@ module Zakat
       errors << :unsupported_madhhab unless Capabilities.madhhab_supported?(madhhab)
       errors << :unsupported_currency unless Capabilities.currency_supported?(currency)
       errors << :invalid_country unless /\A[A-Z]{2}\z/.match?(country)
-      errors << :unsupported_policy if policy && !Capabilities.policy_supported?(policy)
+      errors << :unsupported_policy if policy && !Capabilities.policy_supported?(policy, country: country, date: @user.family.local_date)
       return Result.new(profile: profile, errors: errors) if errors.any?
 
       record = profile || AssessmentRunner::Profile.new(family_id: @user.family_id, user_id: @user.id)

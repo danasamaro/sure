@@ -1,0 +1,6 @@
+# Automatic asset classification
+
+Apply on top of zakat-asset-classification-fix.zip. No schema changes.
+Auto Classify All opens a read-only preview of accounts with missing confirmed category or ownership. Save All Selected writes only selected suggestions after explicit confirmation. Confirmed fields are preserved, disputed evidence is skipped, and incompatible existing confirmed categories require manual review. Suggestions are based on Sure type/subtype, not account names. Uncertain assets remain review-only; no new fiqh rules are added. Ownership defaults to 100% in the form and must be verified by the user. Uncheck assets with different ownership and edit them individually. The transaction rejects unauthorized IDs, stale profile generations and invalid percentages. Current Investment Defaults preview remains separate; saving review-only categories may remove them from the unclassified hypothetical scenario. Actual due requires all existing safeguards. No production data is seeded.
+
+Run the unit test with `ruby test/services/zakat/auto_classification_test.rb`. Run the new controller test in the isolated sure_zakat_test Rails environment. The controller test is provided but was not run in the authoring environment. Verify the page with mixed account types, existing saved categories/shares, and a refresh after saving. No claim of religious approval.
