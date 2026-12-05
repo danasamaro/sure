@@ -492,6 +492,7 @@ Rails.application.routes.draw do
 
   # Zakat (feat/zakat) — all calculation lives in Zakat::AssessmentRunner
   get "zakat", to: "zakat#index", as: :zakat
+  get "zakat/demo", to: "zakat#demo", as: :zakat_demo
   get "zakat/settings", to: "zakat#edit_settings", as: :zakat_settings
   patch "zakat/settings", to: "zakat#update_settings"
   get "zakat/assets", to: "zakat#assets", as: :zakat_assets

@@ -174,19 +174,67 @@ module Zakat
           version: @rules.class::VERSION), date)
         version = single(version)
         return [] unless version && version.artifact_digest == @rules.class.artifact_digest
-        policies = Policy.where(rule_version_id: version.id, policy_key: profile.preferred_policy_key,
-          country: [ nil, profile.country ], status: "approved").where("(basis = ? AND country = ?) OR basis = ?", "authority_published", profile.country, "gold")
-        policy = single(effective(policies, date))
-        return [ version ] unless policy
-        record = single(effective(Nisab.where(policy_id: policy.id, status: "verified"), date))
-        valid = case policy.basis
-        when "authority_published"
-          record&.unit == "published_threshold" && policy.country == profile.country
-        when "gold"
-          record&.unit == "price_per_gram" && record.observed_on == date &&
-            policy.fine_weight_grams == @rules.gold_nisab_grams
+
+        policies = effective(
+          Policy.where(rule_version_id: version.id, status: "approved"),
+          date
+        )
+
+        # Priority 1: approved local authority threshold.
+        official = policies.where(
+          basis: "authority_published",
+          country: profile.country
+        ).limit(2).to_a
+
+        # Conflicting official policies require review.
+        return [version] if official.size > 1
+
+        if official.one?
+          policy = official.first
+          records = effective(
+            Nisab.where(policy_id: policy.id, status: "verified"),
+            date
+          ).limit(2).to_a
+
+          return [version, policy] if records.size > 1
+
+          if records.one?
+            record = records.first
+
+            valid = record.unit == "published_threshold" &&
+              CurrencyConverter::MINOR_UNITS.key?(record.currency)
+
+            return [version, policy, valid ? record : nil]
+          end
         end
-        [ version, policy, valid && CurrencyConverter::MINOR_UNITS.key?(record.currency) ? record : nil ]
+
+        # Priority 2: approved gold-based policy.
+        gold = policies.where(
+          basis: "gold",
+          country: [nil, profile.country]
+        ).where(
+          fine_weight_grams: @rules.gold_nisab_grams
+        ).limit(2).to_a
+
+        return [version] if gold.size > 1
+
+        if gold.one?
+          policy = gold.first
+
+          record = single(effective(
+            Nisab.where(policy_id: policy.id, status: "verified"),
+            date
+          ))
+
+          valid = record &&
+            record.unit == "price_per_gram" &&
+            record.observed_on == date &&
+            CurrencyConverter::MINOR_UNITS.key?(record.currency)
+
+          return [version, policy, valid ? record : nil]
+        end
+
+        official.one? ? [version, official.first, nil] : [version]
       end
 
       def snapshot(user, profile, date)

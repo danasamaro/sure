@@ -13,6 +13,10 @@ class ZakatController < ApplicationController
     load_current_previews if ready_profile?
   end
 
+  def demo
+    @demo = Zakat::DemoScenario.call
+  end
+
   def edit_settings
     @madhhabs = Zakat::Capabilities.madhhabs
     @currencies = Zakat::Capabilities.currencies
@@ -115,18 +119,80 @@ class ZakatController < ApplicationController
       @preview_date = valuation_date
       rows = Zakat::AssetOverview.new(user: Current.user, profile: @profile, date: @preview_date).rows
       @confirmed_preview = Zakat::InvestmentPreview.new(rows, mode: :confirmed)
-      if params[:reference_fx] == "1"
+      if params[:reference_fx] == "1" || params[:reference_gold] == "1"
         begin
           fixing = Rails.cache.fetch("zakat/reference_fx/v1", expires_in: 10.minutes) { Zakat::ReferenceFx.fetch }
           @reference_fx = fixing.summarize(@confirmed_preview.totals, currency: @profile.base_currency, as_of: @preview_date)
           if @profile.country == "PS"
-            @reference_nisab = fixing.convert("7000", "JOD", @profile.base_currency, as_of: @preview_date)
+            @official_nisab = Zakat::OfficialNisabSource.call(
+              date: @preview_date
+            )
+
+            if @official_nisab && @official_nisab[:amount]
+              @reference_nisab = fixing.convert(
+                @official_nisab[:amount],
+                @official_nisab[:currency],
+                @profile.base_currency,
+                as_of: @preview_date
+              )
+            end
           end
         rescue StandardError => e
           Rails.logger.warn("Zakat reference FX unavailable: #{e.class}")
           @reference_fx_error = true
         end
       end
+      if params[:reference_gold] == "1" || params[:reference_fx] == "1"
+        begin
+          quote = Zakat::ReferenceGold.call
+          raise ArgumentError, "Gold quote unavailable" unless quote
+
+          currency = @profile.base_currency
+          fixing = nil
+          rate = BigDecimal("1")
+
+          unless currency == "USD"
+            fixing = Rails.cache.fetch("zakat/reference_fx/v1", expires_in: 10.minutes) do
+              Zakat::ReferenceFx.fetch
+            end
+            rate = fixing.convert(1, "USD", currency, as_of: @preview_date)
+          end
+
+          @reference_gold = quote.merge(
+            display_currency: currency,
+            display_price_per_gram: quote[:price_per_gram] * rate,
+            display_nisab: quote[:nisab] * rate,
+            fx_published_at: fixing&.published_at
+          )
+        rescue StandardError => e
+          Rails.logger.warn("Zakat reference gold unavailable: #{e.class}")
+          @reference_gold_error = true
+        end
+      end
+
+      if @reference_nisab && @official_nisab &&
+          @official_nisab[:published_on].year == @preview_date.year
+        @selected_nisab = {
+          amount: @reference_nisab,
+          currency: @profile.base_currency,
+          source: "Palestinian Dar Al-Ifta",
+          method: "official_reference",
+          reason: "Latest official announcement for the current year.",
+          date: @official_nisab[:published_on],
+          url: @official_nisab[:source]
+        }
+      elsif @reference_gold
+        @selected_nisab = {
+          amount: @reference_gold[:display_nisab],
+          currency: @reference_gold[:display_currency],
+          source: "Gold API",
+          method: "gold_reference",
+          reason: "No usable current-year official reference was retrieved. Estimated using 85 grams of pure gold.",
+          date: @reference_gold[:updated_at],
+          url: @reference_gold[:source]
+        }
+      end
+
       @investment_preview = Zakat::InvestmentPreview.new(rows) if params[:investment_preview] == "1"
     end
 
