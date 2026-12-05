@@ -1,0 +1,15 @@
+<% content_for :page_header do %>
+  <div class="mb-6"><%= link_to "← Zakat", zakat_path, class: "text-sm text-secondary underline" %>
+    <h1 class="text-xl lg:text-3xl font-medium text-primary mt-1">Assets &amp; ownership</h1>
+    <p class="text-sm text-secondary">Unclassified assets are never treated as exempt or zero — they make the assessment incomplete.</p></div>
+<% end %>
+<div class="flex flex-wrap gap-2 mb-4">
+  <%= link_to "Apply Investment Defaults", zakat_assets_path(investment_preview: 1), class: "font-medium rounded-lg px-3 py-2 text-sm border border-secondary text-primary hover:bg-surface-hover" %>
+  <% if @investment_preview %>
+    <%= link_to "Clear preview", zakat_assets_path, class: "text-sm text-primary underline self-center" %>
+  <% end %>
+</div>
+<% if @investment_preview %>
+  <%= render "zakat/investment_preview", preview: @investment_preview %>
+<% end %>
+<%= render "zakat/assets", rows: @rows %>

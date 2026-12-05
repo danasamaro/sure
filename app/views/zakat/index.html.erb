@@ -1,0 +1,53 @@
+<% content_for :page_header do %>
+  <div class="flex flex-wrap justify-between items-center gap-4 mb-6">
+    <div class="space-y-1">
+      <h1 class="text-xl lg:text-3xl font-medium text-primary">Zakat</h1>
+      <p class="text-sm lg:text-base text-secondary">Estimates are calculated by the backend engine from your Sure accounts.</p>
+    </div>
+    <div class="flex gap-2">
+      <%= link_to "Settings", zakat_settings_path, class: "font-medium rounded-lg px-3 py-2 text-sm text-primary border border-secondary hover:bg-surface-hover" %>
+      <% if @profile %>
+        <%= link_to "Assets", zakat_assets_path, class: "font-medium rounded-lg px-3 py-2 text-sm text-primary border border-secondary hover:bg-surface-hover" %>
+        <%= button_to "Calculate today", zakat_assessments_path, method: :post, class: "font-medium rounded-lg px-3 py-2 text-sm bg-inverse fg-inverse hover:opacity-90 cursor-pointer" %>
+      <% end %>
+    </div>
+  </div>
+<% end %>
+
+<div class="space-y-4">
+  <% unless @profile %>
+    <%= render DS::Alert.new(variant: :info, message: "Set your madhhab, currency and country to begin.") %>
+  <% end %>
+  <% if @latest %>
+    <%= render "zakat/summary", assessment: @latest %>
+    <p class="text-sm"><%= link_to "View full calculation and rules", zakat_assessment_path(@latest.row.id), class: "text-primary underline" %></p>
+  <% elsif @profile %>
+    <%= render DS::Card.new do %>
+      <p class="text-sm text-secondary">No assessment yet. Classify your assets, then choose “Calculate today”.</p>
+    <% end %>
+  <% end %>
+
+  <% if @assessments.any? %>
+    <%= render DS::Card.new do %>
+      <h2 class="text-lg font-medium text-primary mb-3">History</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead class="text-secondary text-left"><tr>
+            <th class="py-2 pr-4">Date</th><th class="pr-4">Rev.</th><th class="pr-4">Result</th><th class="pr-4">Zakatable</th><th>Due</th>
+          </tr></thead>
+          <tbody class="text-primary">
+            <% @assessments.each do |a| %>
+              <tr class="border-t border-tertiary">
+                <td class="py-2 pr-4"><%= link_to a.row.assessment_date, zakat_assessment_path(a.row.id), class: "underline" %></td>
+                <td class="pr-4"><%= a.row.revision %></td>
+                <td class="pr-4"><%= t("zakat.outcome.#{a.outcome}", default: a.outcome.to_s.humanize) %></td>
+                <td class="pr-4"><%= zakat_money(a.zakatable_total, a.currency) %></td>
+                <td><%= a.outcome == :due ? zakat_money(a.zakat_due, a.currency) : "—" %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% end %>
+  <% end %>
+</div>

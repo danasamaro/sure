@@ -1,0 +1,46 @@
+module Zakat
+  # Presentation only: picks labels from values the engine already stored. No fiqh/financial logic.
+  class AssessmentPresenter
+    attr_reader :row
+
+    def initialize(row)
+      @row = row
+      @evidence = row.evidence || {}
+    end
+
+    # :due, :not_due, :not_due_yet, :incomplete
+    def outcome
+      return :incomplete unless row.status == "complete"
+      case @evidence["status"]
+      when "completed" then :due
+      when "below_nisab" then :not_due
+      when "tracking" then :not_due_yet
+      else :incomplete
+      end
+    end
+
+    def reasons = Array(row.reason_codes)
+    def currency = row.base_currency
+    def nisab = row.nisab_amount
+    def zakatable_total = row.zakatable_total
+    def zakat_due = row.due_amount
+    def estimated_zakat = decimal(@evidence["estimated_zakat"])
+    def zakat_rate = decimal(@evidence["zakat_rate"])
+    def madhhab = @evidence["madhhab"]
+    def rule_version = @evidence["rule_version"]
+    def hawl_start = @evidence["hawl_start"]
+    def hawl_due_date = @evidence["due_date"]
+    def nisab_evidence = @evidence["nisab_evidence"] || {}
+    def rule_record = @rule_record ||= row.rule_version_id && AssessmentRunner::Version.find_by(id: row.rule_version_id)
+    def rule_status = rule_record&.status || "unapproved"
+    def rule_sources = rule_record&.source_refs || []
+    def items = AssessmentRunner::Item.where(assessment_id: row.id, family_id: row.family_id).order(:asset_key)
+
+    private
+      def decimal(value)
+        BigDecimal(value.to_s) unless value.nil?
+      rescue ArgumentError
+        nil
+      end
+  end
+end

@@ -1,0 +1,24 @@
+<% content_for :page_header do %>
+  <div class="mb-6"><%= link_to "← Zakat", zakat_path, class: "text-sm text-secondary underline" %>
+    <h1 class="text-xl lg:text-3xl font-medium text-primary mt-1">Assessment <%= @assessment.row.assessment_date %></h1></div>
+<% end %>
+<div class="space-y-4">
+  <%= render "zakat/summary", assessment: @assessment %>
+  <%= render "zakat/explanation", assessment: @assessment %>
+  <%= render DS::Card.new do %>
+    <h2 class="text-lg font-medium text-primary mb-3">Fiqh transparency</h2>
+    <dl class="text-sm grid grid-cols-2 gap-x-6 gap-y-1">
+      <dt class="text-secondary">Madhhab</dt><dd class="text-primary"><%= @assessment.madhhab.to_s.humanize %></dd>
+      <dt class="text-secondary">Rule version</dt><dd class="text-primary"><%= @assessment.rule_version || "—" %></dd>
+      <dt class="text-secondary">Rule record ID</dt><dd class="text-primary break-all"><%= @assessment.row.rule_version_id || "none" %></dd>
+      <dt class="text-secondary">Verification</dt>
+      <dd class="text-primary"><%= @assessment.rule_status == "approved" ? "Approved by the team (not a religious ruling)" : "Draft / not reviewed — results are not a religious ruling" %></dd>
+      <dt class="text-secondary">Nisab source</dt><dd class="text-primary"><%= @assessment.nisab_evidence["source_ref"] || "—" %></dd>
+      <dt class="text-secondary">Nisab effective / observed</dt><dd class="text-primary"><%= @assessment.nisab_evidence["effective_from"] || "—" %> / <%= @assessment.nisab_evidence["observed_on"] || "—" %></dd>
+      <dt class="text-secondary">Debt deduction</dt><dd class="text-primary">None under this rule set</dd>
+    </dl>
+    <% if @assessment.rule_sources.any? %>
+      <p class="text-sm text-secondary mt-3">References: <%= safe_join(@assessment.rule_sources.map { |s| s.is_a?(Hash) ? s.values.join(" — ") : s.to_s }, "; ") %></p>
+    <% end %>
+  <% end %>
+</div>

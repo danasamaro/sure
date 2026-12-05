@@ -57,6 +57,21 @@ module Zakat
       review(result, "missing_exchange_rate")
     end
 
+    # Reuse exactly the same classification and valuation logic for historical days.
+    def daily_observation(assets:, date:, currency:, threshold:)
+      return if assets.empty? || !threshold
+      ids = assets.map { |a| a.fetch(:id).to_s }
+      return unless ids.uniq == ids
+      items = assets.map { |asset| classify(asset, currency, date) }
+      return if items.any? { |i| i[:classification] == "unresolved" }
+      wealth = items.sum(BigDecimal("0")) { |i| i.fetch(:attributed_amount, 0) }
+      nisab, = valuation(threshold, currency, date)
+      # Daily balances alone cannot prove whether fresh acquisitions occurred.
+      HawlCalculator::Observation.new(date: date, wealth: wealth, nisab: nisab, acquisition: :unknown)
+    rescue CurrencyConverter::MissingRate, ArgumentError
+      nil
+    end
+
     private
       def valuation(row, currency, date)
         raise ArgumentError unless CurrencyConverter::MINOR_UNITS.key?(row[:currency])

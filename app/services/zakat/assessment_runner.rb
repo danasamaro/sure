@@ -39,8 +39,9 @@ module Zakat
       self.table_name = "zakat_audit_events"
     end
 
-    def initialize(month_starts: [], aggregation_policy: nil, rules: Rules::Shafii.new)
+    def initialize(month_starts: nil, aggregation_policy: nil, rules: Rules::Shafii.new, reviewed_inputs: ReviewedInputs.new)
       @months = month_starts
+      @reviewed_inputs = reviewed_inputs
       @aggregation = aggregation_policy
       @rules = rules
     end
@@ -56,15 +57,36 @@ module Zakat
 
         assets = snapshot(user, profile, date)
         version, policy, record = approvals(profile, date)
-        history = block_given? ? yield(profile.id, date, profile.base_currency) : {}
+        calendar = OfficialHijriCalendar.new(country: profile.country,
+          month_starts: @months || @reviewed_inputs.months(profile.country))
+        engine_for = ->(day, v) { Calculator.new(calendar: calendar, rules: @rules,
+          aggregation_policy: @aggregation || @reviewed_inputs.aggregation(v, day)) }
+        engine = engine_for.call(date, version)
+        history = if block_given?
+          yield(profile.id, date, profile.base_currency)
+        elsif version && policy && record
+          # Avoid historical queries when today's snapshot cannot be valued.
+          today = engine.daily_observation(assets: assets, date: date, currency: profile.base_currency,
+            threshold: record.attributes.symbolize_keys)
+          if today && today.wealth >= today.nisab
+            HawlHistoryProvider.new(snapshot: ->(day) { snapshot(user, profile, day) },
+              approvals: ->(day) { approvals(profile, day) }, engine_for: engine_for,
+              currency: profile.base_currency).call(date: date)
+          else
+            {}
+          end
+        else
+          {}
+        end
         days = history.fetch(:history, [])
         crossing = history.fetch(:history_starts_at_crossing, false)
-        calendar = OfficialHijriCalendar.new(country: profile.country, month_starts: @months)
-        engine = Calculator.new(calendar: calendar, rules: @rules, aggregation_policy: @aggregation)
         result = engine.call(date: date, currency: profile.base_currency, assets: assets,
           threshold: record&.attributes&.symbolize_keys, history: days, history_starts_at_crossing: crossing)
         result[:reasons] |= [ "unapproved_rules" ] unless version
         result[:reasons] |= [ "missing_or_ambiguous_policy" ] unless policy
+        if result[:reasons].any?
+          result.merge!(status: "needs_review", zakat_due: nil, due_unrounded: nil)
+        end
         result[:history] = days.map(&:to_h)
         result[:history_starts_at_crossing] = crossing
         result[:policy] = policy&.attributes
@@ -85,7 +107,8 @@ module Zakat
 
       def approvals(profile, date)
         version = effective(Version.where(madhhab: profile.madhhab, status: "approved",
-          version: @rules.class::VERSION), date).first
+          version: @rules.class::VERSION), date)
+        version = single(version)
         return [] unless version && version.artifact_digest == @rules.class.artifact_digest
         policies = Policy.where(rule_version_id: version.id, policy_key: profile.preferred_policy_key,
           country: [ nil, profile.country ], status: "approved")
@@ -105,12 +128,14 @@ module Zakat
       def snapshot(user, profile, date)
         accounts = user.accessible_accounts.where(family_id: profile.family_id).reorder(:id).to_a
         scope = { profile_id: profile.id, family_id: profile.family_id, account_id: accounts.map(&:id) }
-        assets = effective(Asset.where(scope), date).index_by(&:account_id)
-        shares = effective(Ownership.where(scope), date).index_by(&:account_id)
+        assets = effective(Asset.where(scope), date).group_by(&:account_id)
+        shares = effective(Ownership.where(scope), date).group_by(&:account_id)
         balances = Balance.where(account_id: scope[:account_id], date: date).group_by { |b| [ b.account_id, b.currency ] }
         accounts.map do |account|
-          asset = assets[account.id]
-          share = shares[account.id]
+          asset_rows = assets.fetch(account.id, [])
+          share_rows = shares.fetch(account.id, [])
+          asset = asset_rows.first if asset_rows.one?
+          share = share_rows.first if share_rows.one?
           matches = balances.fetch([ account.id, account.currency ], [])
           unless asset&.evidence_status == "confirmed"
             next { id: account.id, problem: "unconfirmed_category" }

@@ -490,6 +490,15 @@ Rails.application.routes.draw do
     delete :destroy_all, on: :collection
   end
 
+  # Zakat (feat/zakat) — all calculation lives in Zakat::AssessmentRunner
+  get "zakat", to: "zakat#index", as: :zakat
+  get "zakat/settings", to: "zakat#edit_settings", as: :zakat_settings
+  patch "zakat/settings", to: "zakat#update_settings"
+  get "zakat/assets", to: "zakat#assets", as: :zakat_assets
+  patch "zakat/assets/:account_id", to: "zakat#update_asset", as: :zakat_asset
+  post "zakat/assessments", to: "zakat#assess", as: :zakat_assessments
+  get "zakat/assessments/:id", to: "zakat#assessment", as: :zakat_assessment
+
   resources :reports, only: %i[index] do
     patch :update_preferences, on: :collection
     get :export_transactions, on: :collection
