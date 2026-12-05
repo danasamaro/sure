@@ -1,0 +1,126 @@
+en:
+  zakat:
+    index:
+      title: Zakat
+      scope: Shafi’i · Palestine calendar scenario · ILS assessment
+      demo_notice: This preview uses sample balances, exchange rates, and Hijri month starts. It does not access or change your accounts.
+      scenario: Demo scenario
+      calculate: Show assessment
+      result: Assessment result
+      due: Zakat due
+      wealth: Eligible wealth
+      nisab: Nisab in ILS
+      unavailable: Undetermined
+      hawl: Hawl dates
+      evaluation_date: Assessment date
+      start_date: Hawl start
+      due_date: Hijri anniversary
+      assets: Asset breakdown
+      asset: Asset
+      original: Original balance
+      attributed: Included in ILS
+      decision: Explanation
+      threshold_detail: "%{amount} source value · %{pair} at %{rate} on %{date} · %{source}"
+      fx_detail: "%{pair} at %{rate} on %{date} · %{source}"
+      fx_missing_detail: "Missing %{pair} rate for %{date}."
+      researched: Researched in Stage 1
+      roadmap: "Hanafi, Maliki, and Hanbali rules and additional calendar jurisdictions are planned. The calculator demonstrates the team’s Shafi’i policy."
+      threshold_reference: Palestinian Fatwa Council published Nisab reference
+      asset_names:
+        cash: Cash
+        usd_account: USD bank account
+        savings: Savings account
+        crypto: Cryptocurrency
+      statuses:
+        completed: Hawl completed in sample data.
+        below_nisab: Eligible wealth falls below Nisab.
+        tracking: The Hawl is still in progress.
+        needs_review: This assessment needs more information.
+      reasons:
+        review_deposit_terms: Confirm the withdrawal restrictions and deposit terms.
+        review_rental_income: Rental assets need a reviewed policy and separately identified rent receipts.
+        review_trade_intent: Trade valuation needs a reviewed policy and evidence of acquisition and resale intent.
+        review_share_basis: Shares need a reviewed basis and information about holding purpose and company payments.
+        review_fund_composition: This fund needs a reviewed policy and evidence of its underlying assets.
+        review_crypto_policy: This crypto holding needs a reviewed classification and valuation policy.
+        review_receivable_terms: Confirm whether and when the receivable can be collected.
+        review_silver_policy: Silver needs its own reviewed threshold and valuation rule.
+        review_pension_access: Confirm access, restrictions and the type of pension or benefit.
+        review_unknown_asset: This asset needs a supported classification and a reviewed rule.
+        review_liability_terms: Confirm the liability type and whether it is a payable or receivable.
+        review_jewelry_eligibility: Personal jewelry needs confirmation that it meets the exemption criteria.
+        missing_accounts: No accounts are available for this assessment.
+        unconfirmed_category: Confirm the asset classification for the assessment date.
+        invalid_balance: A required balance is missing or invalid for this date.
+        unsupported_currency: An account currency is outside the assessment scope.
+        aggregation_policy_required: Your administrator must configure the reviewed policy for combining currencies.
+        unapproved_rules: The active rules version still needs review.
+        missing_or_ambiguous_policy: An approved Nisab policy is missing or ambiguous.
+        missing_nisab: A verified Nisab record is missing for the assessment date.
+        missing_balance_or_nisab: A historical balance, exchange rate or Nisab is missing.
+        history_mismatch: The historical values disagree with the assessment-day values.
+        unknown_crossing_date: The history does not establish when wealth first reached Nisab.
+        past_due_valuation_required: Run an assessment for the anniversary date.
+        unsupported_hawl_policy: This Hawl policy is outside the current calculator scope.
+        zakatable: Included
+        missing_exchange_rate: An exchange rate is missing for the assessment date.
+        unknown_ownership: A confirmed ownership share is missing.
+        incomplete_daily_history: One or more days of balance history are missing.
+        official_calendar_unavailable: Hijri month boundaries are missing.
+        anniversary_day_requires_policy: The anniversary month has no day 30. The rounding policy for the date needs review.
+        acquisition_requires_review: New or unverified money during the Hawl needs review.
+        transfer_requires_review: A transfer needs confirmation before the Hawl can be determined.
+        needs_review: This asset classification needs review.
+      scenarios:
+        completed: Completed Hawl with USD and ILS
+        below_threshold: Just below Nisab
+        exact_threshold: Exactly at Nisab
+        tracking: Hawl still in progress
+        interrupted: Wealth dropped below Nisab
+        internal_transfer: Confirmed internal transfer
+        new_money: New money during Hawl
+        pending_transfer: Pending transfer
+        missing_fx: Missing exchange rate
+        missing_history: Missing daily balance history
+        missing_calendar: Missing Hijri month boundaries
+        unknown_ownership: Unknown ownership share
+        unsupported_asset: Asset needs classification review
+        short_month: Day 30 in a shorter anniversary month
+    accounts:
+      title: Assess my Sure accounts
+      ownership_help: Enter your financial ownership. Leave the percentage blank if it is unknown, or enter 0 if you have no ownership. Changes apply from today.
+      assess: Calculate from Sure
+      none: No accessible accounts are available for assessment.
+      kind: Asset classification
+      choose: Select an asset classification
+      percent: Ownership (%)
+      jewelry: Personal jewelry meets the exemption criteria
+      save: Save details
+      saved: Asset details saved.
+      invalid: Check the classification and ownership percentage. Combined confirmed ownership cannot exceed 100%.
+      invalid_assessment: Check the assessment date and ask your administrator to validate the official calendar file.
+      calendar_sources: Official Hijri month announcements
+      kinds:
+        restricted_deposit: Restricted deposit
+        rental_property: Rental property
+        rental_vehicle: Rental vehicle
+        resale_property: Property held for resale
+        resale_vehicle: Vehicle held for resale
+        trade_inventory: Trade inventory
+        stocks: Company shares
+        investment_fund: Investment fund or ETF
+        crypto: Cryptocurrency
+        receivable: Receivable or loan owed to me
+        silver: Silver
+        pension: Pension or retirement benefit
+        other_asset: Other asset or unknown purpose
+        other_liability: Other liability
+        cash: Cash
+        bank_account: Bank account
+        savings_account: Savings account
+        investment_gold: Investment gold
+        personal_house: Personal home
+        personal_car: Personal car
+        personal_jewelry: Personal jewelry
+        credit_card_debt: Credit card payable
+        personal_loan_payable: Personal loan payable

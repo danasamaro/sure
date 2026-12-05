@@ -39,11 +39,12 @@ module Zakat
       self.table_name = "zakat_audit_events"
     end
 
-    def initialize(month_starts: nil, aggregation_policy: nil, rules: Rules::Shafii.new, reviewed_inputs: ReviewedInputs.new)
+    def initialize(month_starts: nil, aggregation_policy: nil, rules: Rules::Shafii.new, reviewed_inputs: ReviewedInputs.new, read_history: true)
       @months = month_starts
       @reviewed_inputs = reviewed_inputs
       @aggregation = aggregation_policy
       @rules = rules
+      @read_history = read_history
     end
 
     def call(date:)
@@ -64,7 +65,7 @@ module Zakat
         engine = engine_for.call(date, version)
         history = if block_given?
           yield(profile.id, date, profile.base_currency)
-        elsif version && policy && record
+        elsif @read_history && version && policy && record
           # Avoid historical queries when today's snapshot cannot be valued.
           today = engine.daily_observation(assets: assets, date: date, currency: profile.base_currency,
             threshold: record.attributes.symbolize_keys)
@@ -78,7 +79,7 @@ module Zakat
         else
           {}
         end
-        days = history.fetch(:history, [])
+        days = review_transfers(user, profile, history.fetch(:history, []))
         crossing = history.fetch(:history_starts_at_crossing, false)
         result = engine.call(date: date, currency: profile.base_currency, assets: assets,
           threshold: record&.attributes&.symbolize_keys, history: days, history_starts_at_crossing: crossing)
@@ -140,8 +141,9 @@ module Zakat
           unless asset&.evidence_status == "confirmed"
             next { id: account.id, problem: "unconfirmed_category" }
           end
-          unless AssetCompatibility.valid?(type: account.accountable_type, kind: asset.kind, purpose: asset.purpose,
-            jewelry: asset.details["permissible_personal_use"] == true)
+          unless AssetRuleCatalog::REVIEW_REASONS.key?(asset.kind) ||
+            AssetCompatibility.valid?(type: account.accountable_type, kind: asset.kind, purpose: asset.purpose,
+              jewelry: asset.details["permissible_personal_use"] == true)
             next { id: account.id, problem: "incompatible_asset_classification" }
           end
           { id: account.id, kind: asset.kind, currency: account.currency,
@@ -150,6 +152,43 @@ module Zakat
             permissible_personal_use: asset.details["permissible_personal_use"],
             evidence: { asset_id: asset.id, ownership_id: share&.id, balance_id: matches.one? ? matches.first.id : nil } }
         end
+      end
+
+      def review_transfers(user, profile, days)
+        return days if days.empty? || days.any? { |day| !day.date.instance_of?(Date) }
+
+        dates = days.map(&:date).minmax
+        accounts = user.accessible_accounts.where(family_id: profile.family_id).reorder(nil)
+        entries = Entry.where(account_id: accounts.select(:id), date: dates.first..dates.last,
+          entryable_type: "Transaction").includes(:entryable).to_a
+        ids = entries.map(&:entryable_id)
+        pairs = Transfer.where(inflow_transaction_id: ids).or(Transfer.where(outflow_transaction_id: ids))
+          .includes(inflow_transaction: :entry, outflow_transaction: :entry)
+        links = Hash.new { |index, id| index[id] = [] }
+        pairs.each do |transfer|
+          links[transfer.inflow_transaction_id] << transfer
+          links[transfer.outflow_transaction_id] << transfer
+        end
+
+        allowed_currencies = accounts.pluck(:id, :currency).to_h
+        scope = { profile_id: profile.id, family_id: profile.family_id, account_id: allowed_currencies.keys,
+          evidence_status: "confirmed" }
+        assets = Asset.where(scope).where("effective_from <= ?", dates.last).group_by(&:account_id)
+        shares = Ownership.where(scope).where("effective_from <= ?", dates.last).group_by(&:account_id)
+        eligible_share = lambda do |entry|
+          next unless allowed_currencies[entry.account_id] == entry.currency
+          categories = dated_records(assets.fetch(entry.account_id, []), entry.date)
+          ownership = dated_records(shares.fetch(entry.account_id, []), entry.date)
+          next unless categories.one? && ownership.one?
+          next unless %w[cash bank_account savings_account].include?(categories.first.kind)
+
+          ownership.first.fraction
+        end
+        HawlTransferReview.new(entries: entries, transfers: links, eligible_share: eligible_share).annotate(days)
+      end
+
+      def dated_records(records, date)
+        records.select { |record| record.effective_from <= date && (!record.effective_to || date < record.effective_to) }
       end
 
       def persist(profile, version, record, result)

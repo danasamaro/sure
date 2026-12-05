@@ -19,6 +19,6 @@ class ZakatHawlHistoryProviderTest < Minitest::Test
     result = provider.call(date: date)
     assert_equal [date-2,date-1,date], result[:history].map(&:date)
     assert_equal false, result[:history_starts_at_crossing]
-    assert_equal :unknown, result[:history].last.acquisition
+    assert_equal %i[none unknown none], result[:history].map(&:acquisition)
   end
 end

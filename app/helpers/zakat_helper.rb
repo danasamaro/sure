@@ -32,11 +32,10 @@ module ZakatHelper
 
   def zakat_reason(code) = REASONS.fetch(code.to_s, code.to_s.humanize)
 
-  def zakat_money(amount, currency)
-    return "—" if amount.nil?
-    Money.new(amount, currency).format
-  rescue StandardError
-    "#{amount.to_d.to_s('F')} #{currency}"
+  def zakat_money(amount, currency = "ILS")
+    return t("zakat.index.unavailable") if amount.nil? || currency.blank?
+    amount = BigDecimal(amount) if amount.is_a?(String)
+    format_money(Money.new(amount, currency))
   end
 
   def zakat_option_label(option)

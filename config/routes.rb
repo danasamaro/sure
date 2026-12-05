@@ -2,6 +2,10 @@ require "sidekiq/web"
 require "sidekiq/cron/web"
 
 Rails.application.routes.draw do
+  get "zakat/demo", to: "zakat#demo", as: :zakat_demo
+  get "zakat/accounts", to: "zakat#accounts", as: :zakat_accounts
+  post "zakat/accounts/:account_id/confirm", to: "zakat#confirm_asset", as: :confirm_zakat_asset
+  post "zakat/assessment", to: "zakat#assess_pilot", as: :zakat_pilot_assessment
   # Routes an account provider on the provider kit serves through ProviderItemsController.
   concern :provider_items do
     collection do

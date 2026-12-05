@@ -94,16 +94,16 @@ module Zakat
         item = { account_id: asset[:id], asset_key: asset[:id].to_s, classification: "unresolved",
           evidence: { kind: kind, source: asset[:evidence], personal_use: asset[:permissible_personal_use] } }
         return item.merge(reason_code: asset[:problem]) if asset[:problem]
-        status = @classifier.call(kind: kind, permissible_personal_use: asset[:permissible_personal_use])[:status]
-        case status
+        decision = @classifier.call(kind: kind, permissible_personal_use: asset[:permissible_personal_use])
+        case decision[:status]
         when :exempt, :not_deductible
-          return item.merge(classification: "excluded", reason_code: status.to_s)
+          return item.merge(classification: "excluded", reason_code: decision[:status].to_s)
         when :zakatable
           share = decimal(asset[:fraction])
           return item.merge(reason_code: "unknown_ownership") unless share&.between?(0, 1)
           return item.merge(classification: "excluded", reason_code: "not_owned") if share.zero?
         else
-          return item.merge(reason_code: "needs_review")
+          return item.merge(reason_code: decision.fetch(:reason, "needs_review"))
         end
         balance = decimal(asset[:balance])
         return item.merge(reason_code: "invalid_balance") unless balance && !balance.negative?

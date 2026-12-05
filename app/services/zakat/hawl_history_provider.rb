@@ -17,7 +17,12 @@ module Zakat
         # Only the most recent proved crossing is relevant to this cycle.
         break if result.wealth < result.nisab
       end
-      { history: observations, history_starts_at_crossing: false }
+      history = observations.each_with_index.map do |observation, index|
+        previous = observations[index - 1] if index.positive?
+        acquisition = previous && observation.wealth > previous.wealth ? :unknown : :none
+        observation.class.new(**observation.to_h.merge(acquisition: acquisition))
+      end
+      { history: history, history_starts_at_crossing: false }
     end
   end
 end

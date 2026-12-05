@@ -1,0 +1,32 @@
+<% content_for :title, t("zakat.index.result") %>
+<div class="mx-auto w-full max-w-5xl space-y-6">
+  <h1 class="text-2xl font-semibold text-primary"><%= t("zakat.index.result") %></h1>
+  <%= render "pilot_summary", result: @result %>
+  <%= render "pilot_hawl_progress", result: @result %>
+  <%= render DS::Table.new(rows: @items, label: t("zakat.index.assets")) do |table| %>
+    <% table.with_column(t("zakat.index.original"), numeric: true) { |item| zakat_money(item.source_balance, item.source_currency) } %>
+    <% table.with_column(t("zakat.index.attributed"), numeric: true) { |item| zakat_money(item.attributed_amount, @result[:currency]) } %>
+    <% table.with_column(t("zakat.index.decision")) do |item| %>
+      <% if item.fx_rate && item.source_currency != @result[:currency] %>
+        <%= t("zakat.index.fx_detail", pair: "#{item.source_currency} → #{@result[:currency]}",
+          rate: item.fx_rate.to_s("F"), date: item.fx_date.iso8601, source: item.fx_source) %>
+      <% elsif item.reason_code == "missing_exchange_rate" %>
+        <%= t("zakat.index.fx_missing_detail", pair: "#{item.source_currency} → #{@result[:currency]}", date: @result[:date].iso8601) %>
+      <% else %>
+        <%= t("zakat.index.reasons.#{item.reason_code}", default: t("zakat.index.reasons.needs_review")) %>
+      <% end %>
+    <% end %>
+  <% end %>
+  <% if @calendar_evidence.any? %>
+    <section aria-labelledby="zakat-calendar-sources">
+      <h2 id="zakat-calendar-sources" class="font-semibold text-primary"><%= t("zakat.accounts.calendar_sources") %></h2>
+      <ul class="space-y-1">
+        <% @calendar_evidence.each do |month| %>
+          <li><%= render DS::Link.new(href: month.fetch("source"),
+            text: "#{month.fetch("year")}/#{month.fetch("month")} · #{month.fetch("date")}", target: "_blank") %></li>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+  <%= render DS::Link.new(href: zakat_accounts_path, text: t("zakat.accounts.title"), variant: :secondary) %>
+</div>
