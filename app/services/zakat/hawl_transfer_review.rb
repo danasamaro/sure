@@ -1,5 +1,114 @@
 module Zakat
   class HawlTransferReview
+
+    def self.historical_share_lookup(snapshot:, classifier: RuleClassifier.new)
+      shares_by_date = {}
+
+      lambda do |entry|
+        next nil unless entry.date && entry.account_id
+
+        shares = shares_by_date[entry.date] ||= eligible_shares(
+          assets: snapshot.call(entry.date),
+          classifier: classifier
+        )
+
+        shares[entry.account_id]
+      end
+    end
+
+    def self.eligible_shares(assets:, classifier: RuleClassifier.new)
+      assets.each_with_object({}) do |asset, shares|
+        next if asset[:problem]
+        next unless asset[:id] && asset[:kind]
+
+        fraction = asset[:fraction]
+        next unless fraction.is_a?(Numeric)
+        next unless fraction.finite? && fraction.positive? && fraction <= 1
+
+        classification = classifier.call(
+          kind: asset[:kind],
+          permissible_personal_use: asset[:permissible_personal_use]
+        )
+
+        next unless classification[:status] == :zakatable
+
+        shares[asset[:id]] = fraction
+      end
+    end
+
+    def self.from_database(user:, from:, to:, eligible_share:)
+      raise ArgumentError, "Invalid date range" unless
+        from.is_a?(Date) && to.is_a?(Date) && from <= to
+
+      entries = load_entries(
+        user: user,
+        from: from,
+        to: to
+      )
+
+      transfers = load_transfers(
+        user: user,
+        from: from,
+        to: to
+      )
+
+      new(
+        entries: entries,
+        transfers: index_transfers(transfers),
+        eligible_share: eligible_share
+      )
+    end
+
+    def self.load_entries(user:, from:, to:)
+      accounts = user.accessible_accounts.where(
+        family_id: user.family_id
+      )
+
+      Entry.where(
+        account_id: accounts.reselect(:id).reorder(nil),
+        entryable_type: "Transaction",
+        date: from..to
+      ).preload(:entryable).order(:date, :id).to_a
+    end
+
+    def self.load_transfers(user:, from:, to:)
+      accounts = user.accessible_accounts.where(
+        family_id: user.family_id
+      )
+
+      transaction_ids = Entry.where(
+        account_id: accounts.reselect(:id).reorder(nil),
+        entryable_type: "Transaction",
+        date: from..to
+      ).select(:entryable_id)
+
+      Transfer.where(
+        inflow_transaction_id: transaction_ids,
+        outflow_transaction_id: transaction_ids
+      ).includes(
+        inflow_transaction: :entry,
+        outflow_transaction: :entry
+      ).to_a
+    end
+
+    def self.index_transfers(transfers)
+      index = {}
+
+      transfers.each do |transfer|
+        ids = [
+          transfer.inflow_transaction_id,
+          transfer.outflow_transaction_id
+        ].compact.uniq
+
+        ids.each do |id|
+          index[id] ||= []
+          index[id] << transfer
+        end
+      end
+
+      index
+    end
+
     def initialize(entries:, transfers:, eligible_share:)
       @entries = entries
       @transfers = transfers

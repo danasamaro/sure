@@ -12,6 +12,35 @@ class ZakatHawlTransferReviewTest < Minitest::Test
     def confirmed? = confirmed
   end
 
+  def test_transfer_index_links_both_transaction_sides
+    transfer = Struct.new(
+      :inflow_transaction_id,
+      :outflow_transaction_id
+    ).new(10, 20)
+
+    index = Zakat::HawlTransferReview.index_transfers([transfer])
+
+    assert_equal [transfer], index[10]
+    assert_equal [transfer], index[20]
+    assert_nil index[30]
+  end
+
+  def test_transfer_index_preserves_conflicting_links
+    type = Struct.new(:inflow_transaction_id, :outflow_transaction_id)
+    first = type.new(10, 20)
+    second = type.new(30, 10)
+
+    index = Zakat::HawlTransferReview.index_transfers([first, second])
+
+    assert_equal 2, index[10].size
+    assert_equal [first], index[20]
+    assert_equal [second], index[30]
+  end
+
+  def test_empty_transfer_index
+    assert_empty Zakat::HawlTransferReview.index_transfers([])
+  end
+
   def setup
     @date = Date.new(2026, 1, 1)
     @deposit = Entry.new(1, nil, "checking", @date, "ILS", -1000)

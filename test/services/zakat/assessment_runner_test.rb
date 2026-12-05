@@ -500,6 +500,143 @@ class ZakatAssessmentRunnerTest < ActiveSupport::TestCase
     assert_nil item.attributed_amount
   end
 
+  test "assessment detects unmatched transfer from database" do
+    approve_fixture
+
+    reviewed_inputs = Zakat::ReviewedInputs.new
+    reviewed_inputs.stubs(:acquisition).returns(:none)
+
+    runner = Runner.new(reviewed_inputs: reviewed_inputs)
+
+    before_transfer = runner.call(date: @date)
+
+    refute_includes before_transfer.reason_codes,
+      "transfer_requires_review"
+
+    entry = Entry.create!(
+      account: @balance.account,
+      date: @date,
+      name: "Unmatched transfer test",
+      amount: -1000,
+      currency: "ILS",
+      entryable: Transaction.new(kind: "funds_movement")
+    )
+
+    assert entry.entryable.transfer?
+
+    result = runner.call(date: @date)
+
+    assert_equal "incomplete", result.status
+    assert_nil result.due_amount
+
+    assert_includes result.reason_codes,
+      "transfer_requires_review"
+
+    assert_equal 40_000, result.zakatable_total
+    assert_equal 30_600, result.nisab_amount
+  end
+
+  test "confirmed internal transfer preserves wealth without transfer review" do
+    approve_fixture
+
+    second = @user.family.accounts.create!(
+      owner: @user,
+      accountable: Depository.new,
+      name: "Second Zakat Bank",
+      currency: "ILS",
+      balance: 10_000
+    )
+
+    @user.stubs(:accessible_accounts).returns(
+      Account.where(id: [@balance.account_id, second.id])
+    )
+
+    Balance.create!(
+      account: second,
+      date: @date,
+      currency: "ILS",
+      balance: 10_000,
+      start_cash_balance: 10_000,
+      flows_factor: 1
+    )
+
+    subject = {
+      family_id: @user.family_id,
+      profile_id: @profile.id,
+      account_id: second.id,
+      evidence_status: "confirmed",
+      evidence_source: "TEST_ONLY",
+      effective_from: @date - 400
+    }
+
+    Runner::Asset.create!(
+      **subject,
+      kind: "bank_account"
+    )
+
+    Runner::Ownership.create!(
+      **subject,
+      fraction: "1",
+      confirmed_at: Time.current
+    )
+
+    outgoing = Entry.create!(
+      account: @balance.account,
+      date: @date,
+      name: "Internal transfer out",
+      amount: 1000,
+      currency: "ILS",
+      entryable: Transaction.new(kind: "funds_movement")
+    )
+
+    incoming = Entry.create!(
+      account: second,
+      date: @date,
+      name: "Internal transfer in",
+      amount: -1000,
+      currency: "ILS",
+      entryable: Transaction.new(kind: "funds_movement")
+    )
+
+    transfer = Transfer.create!(
+      inflow_transaction: incoming.entryable,
+      outflow_transaction: outgoing.entryable,
+      status: "pending"
+    )
+
+    reviewed_inputs = Zakat::ReviewedInputs.new
+    reviewed_inputs.stubs(:acquisition).returns(:none)
+
+    runner = Runner.new(reviewed_inputs: reviewed_inputs)
+
+    pending_result = runner.call(date: @date)
+
+    assert_includes pending_result.reason_codes,
+      "transfer_requires_review"
+
+    assert_nil pending_result.due_amount
+
+    transfer.confirm!
+
+    assert transfer.reload.confirmed?
+
+    result = runner.call(date: @date)
+
+    assert_equal 50_000, result.zakatable_total
+    assert_equal 30_600, result.nisab_amount
+
+    refute_includes result.reason_codes,
+      "transfer_requires_review"
+
+    refute_includes result.reason_codes,
+      "acquisition_requires_review"
+
+    assert_equal "none",
+      result.evidence["history"].last["acquisition"]
+
+    assert_equal pending_result.id, result.supersedes_id
+  end
+
   private
 
     def approve_fixture

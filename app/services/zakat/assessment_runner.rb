@@ -94,6 +94,22 @@ module Zakat
         end
         days = history.fetch(:history, [])
         crossing = history.fetch(:history_starts_at_crossing, false)
+
+        if days.any? && !block_given?
+          share_lookup = HawlTransferReview.historical_share_lookup(
+            snapshot: ->(day) { snapshot(user, profile, day) },
+            classifier: RuleClassifier.new(rules: @rules)
+          )
+
+          transfer_review = HawlTransferReview.from_database(
+            user: user,
+            from: days.first.date,
+            to: days.last.date,
+            eligible_share: share_lookup
+          )
+
+          days = transfer_review.annotate(days)
+        end
         result = engine.call(date: date, currency: profile.base_currency, assets: assets,
           threshold: record&.attributes&.symbolize_keys, history: days, history_starts_at_crossing: crossing)
         result[:reasons] |= [ "invalid_reviewed_inputs" ] if @reviewed_inputs.invalid || invalid_calendar
