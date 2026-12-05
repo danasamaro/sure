@@ -1,0 +1,11 @@
+# Override so Docker runs YOUR local code instead of ghcr.io/we-promise/sure:stable.
+# Usage (CMD):  docker compose -f compose.yml -f compose.zakat-local.yml up --build
+services:
+  web:
+    build: .
+    image: sure-zakat:local
+    pull_policy: never
+  worker:
+    build: .
+    image: sure-zakat:local
+    pull_policy: never

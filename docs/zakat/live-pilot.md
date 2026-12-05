@@ -2,7 +2,7 @@
 
 The preview has separate entry points for the 14 sample scenarios and for
 assessing actual Sure accounts. Enable Settings → Preferences → Preview
-Features, then go to /zakat and select Assess my Sure accounts.
+Features, then go to /zakat/demo and select Assess my Sure accounts.
 
 Confirm the classification and your share for each applicable account. A
 blank percentage means unknown. Zero explicitly means no beneficial share.

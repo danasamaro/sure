@@ -2,10 +2,10 @@ require "sidekiq/web"
 require "sidekiq/cron/web"
 
 Rails.application.routes.draw do
-  get "zakat", to: "zakat#index", as: :zakat
+  get "zakat/demo", to: "zakat#demo", as: :zakat_demo
   get "zakat/accounts", to: "zakat#accounts", as: :zakat_accounts
   post "zakat/accounts/:account_id/confirm", to: "zakat#confirm_asset", as: :confirm_zakat_asset
-  post "zakat/assessment", to: "zakat#assess", as: :zakat_assessment
+  post "zakat/assessment", to: "zakat#assess_pilot", as: :zakat_pilot_assessment
   # Routes an account provider on the provider kit serves through ProviderItemsController.
   concern :provider_items do
     collection do
@@ -493,6 +493,15 @@ Rails.application.routes.draw do
     patch :toggle_lock, on: :collection
     delete :destroy_all, on: :collection
   end
+
+  # Zakat (feat/zakat) — all calculation lives in Zakat::AssessmentRunner
+  get "zakat", to: "zakat#index", as: :zakat
+  get "zakat/settings", to: "zakat#edit_settings", as: :zakat_settings
+  patch "zakat/settings", to: "zakat#update_settings"
+  get "zakat/assets", to: "zakat#assets", as: :zakat_assets
+  patch "zakat/assets/:account_id", to: "zakat#update_asset", as: :zakat_asset
+  post "zakat/assessments", to: "zakat#assess", as: :zakat_assessments
+  get "zakat/assessments/:id", to: "zakat#assessment", as: :zakat_assessment
 
   resources :reports, only: %i[index] do
     patch :update_preferences, on: :collection

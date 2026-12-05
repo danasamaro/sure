@@ -1,21 +1,29 @@
-<section class="rounded-xl border border-primary bg-container p-5 space-y-4" aria-labelledby="zakat-result">
-  <h2 id="zakat-result" class="font-semibold text-primary"><%= t("zakat.index.result") %></h2>
-  <p class="text-sm text-secondary"><%= t("zakat.index.statuses.#{result[:status]}") %></p>
-  <dl class="grid gap-4 sm:grid-cols-3">
-    <% { zakat_due: :due, zakatable_wealth: :wealth, nisab: :nisab }.each do |key, label| %>
-      <div>
-        <dt class="text-sm text-secondary"><%= t("zakat.index.#{label}") %></dt>
-        <dd class="font-semibold text-primary tabular-nums"><%= zakat_money(result[key], result[:currency]) %></dd>
-      </div>
-    <% end %>
-  </dl>
-  <% if (fx = result.dig(:nisab_evidence, :fx)) %>
-    <p class="text-sm text-secondary">
-      <%= t("zakat.index.threshold_detail", amount: zakat_money(result.dig(:nisab_evidence, :amount), fx[:from]),
-        pair: "#{fx[:from]} → #{fx[:to]}", rate: fx[:fx_rate], date: fx[:fx_date], source: fx[:fx_source]) %>
-    </p>
+<%# Displays stored engine output only; no calculation here. %>
+<% a = assessment %>
+<%= render DS::Card.new do %>
+  <div class="flex flex-wrap justify-between gap-4">
+    <div>
+      <p class="text-sm text-secondary">Assessment <%= a.row.assessment_date %> · revision <%= a.row.revision %></p>
+      <p class="text-2xl font-medium text-primary mt-1">
+        <% case a.outcome when :due %>Zakat due: <%= zakat_money(a.zakat_due, a.currency) %>
+        <% when :not_due %>Not due — below Nisab
+        <% when :not_due_yet %>Not due yet — Hawl in progress
+        <% else %>Incomplete assessment<% end %>
+      </p>
+      <% if a.estimated_zakat && a.outcome != :due %>
+        <p class="text-sm text-secondary mt-1">Estimated Zakat (not yet due): <%= zakat_money(a.estimated_zakat, a.currency) %></p>
+      <% end %>
+    </div>
+    <dl class="text-sm grid grid-cols-2 gap-x-6 gap-y-1">
+      <dt class="text-secondary">Zakatable wealth</dt><dd class="text-primary"><%= zakat_money(a.zakatable_total, a.currency) %></dd>
+      <dt class="text-secondary">Nisab</dt><dd class="text-primary"><%= zakat_money(a.nisab, a.currency) %></dd>
+      <dt class="text-secondary">Rate</dt><dd class="text-primary"><%= a.zakat_rate ? "#{(a.zakat_rate * 100).to_s('F')}%" : "—" %></dd>
+    </dl>
+  </div>
+  <% if a.reasons.any? %>
+    <ul class="mt-4 text-sm text-warning list-disc pl-5">
+      <% a.reasons.each do |code| %><li><%= zakat_reason(code) %></li><% end %>
+    </ul>
   <% end %>
-  <% result[:reasons].each do |reason| %>
-    <%= render DS::Alert.new(variant: :warning, message: t("zakat.index.reasons.#{reason}", default: t("zakat.index.reasons.needs_review"))) %>
-  <% end %>
-</section>
+  <%= render "zakat/hawl_progress", assessment: a %>
+<% end %>

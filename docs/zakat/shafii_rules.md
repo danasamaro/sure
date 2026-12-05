@@ -20,3 +20,11 @@ Scope: ILS, JOD, USD; classification and rule configuration only. Not a fatwa or
 These are reference leads, not independently verified citations in this package. Obtain qualified review of the gold benchmark, cross-currency aggregation, jewelry conditions, and newly acquired wealth before release.
 
 Stocks, crypto, receivables and ambiguous assets require review. No automatic exemption. Currency conversion, historical nisab, hawl, ownership and final calculation are not implemented in this package. Sure model mapping must be verified against the actual checkout.
+
+## Phase 1–4 source review (not religious approval)
+- International Islamic Fiqh Academy resolution 21 (9/3), https://iifa-aifi.org/en/33231.html — contemporary paper money is subject to monetary zakat; this does not settle every Shafi'i aggregation detail.
+- Shafi'i debt answer citing Mughni al-Muhtaj 1:604 and al-Minhaj al-Qawim 2:121: https://islamqa.org/shafii/qibla-shafii/33932/zakat-debts-zakat-and-sadaqa/ — supports the adopted no-debt-deduction position; secondary source, primary text still needs review.
+- Egyptian Dar al-Ifta, https://www.dar-alifta.org/ar/fatwa/details/18349 — supports lunar year and 2.5%; uses 21-karat gold and a different debt approach, so NOT authority for our pure-gold benchmark or Shafi'i debt position.
+- Al-Nawawi primary text chapters remain review leads. Jewelry, mixed currencies, newly acquired wealth, joint ownership, gold benchmark and precise continuity policy still require qualified review. Do not mark as approved on the basis of this document.
+
+The existing rules class is unchanged; its digest is preserved. Historical balance and ownership intervals are now read by the runner. Unknown new acquisitions remain unresolved rather than falsely completing Hawl.

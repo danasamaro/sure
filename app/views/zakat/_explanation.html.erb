@@ -1,6 +1,25 @@
-<section class="space-y-3" aria-labelledby="zakat-roadmap">
-  <h2 id="zakat-roadmap" class="font-semibold text-primary"><%= t("zakat.index.researched") %></h2>
-  <p class="text-sm text-secondary"><%= t("zakat.index.roadmap") %></p>
-  <%= render DS::Link.new(text: t("zakat.index.threshold_reference"),
-    href: "https://www.darifta.ps/majles/show.php?id=481#page=1", target: "_blank") %>
-</section>
+<% a = assessment %>
+<%= render DS::Card.new do %>
+  <h2 class="text-lg font-medium text-primary mb-3">Per-asset breakdown</h2>
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="text-secondary text-left"><tr>
+        <th class="py-2 pr-3">Account</th><th class="pr-3">Result</th><th class="pr-3">Original</th><th class="pr-3">Rate (date)</th><th class="pr-3">Share</th><th class="pr-3">Counted</th><th>Why</th>
+      </tr></thead>
+      <tbody class="text-primary">
+        <% names = Current.user.accessible_accounts.where(id: a.items.map(&:account_id)).pluck(:id, :name).to_h %>
+        <% a.items.each do |i| %>
+          <tr class="border-t border-tertiary align-top">
+            <td class="py-2 pr-3"><%= names[i.account_id] || i.asset_key %></td>
+            <td class="pr-3"><%= i.classification.humanize %></td>
+            <td class="pr-3"><%= i.source_balance ? "#{i.source_balance.to_s('F')} #{i.source_currency}" : "—" %></td>
+            <td class="pr-3"><%= i.fx_rate ? "#{i.fx_rate.to_s('F')} (#{i.fx_date})" : "—" %></td>
+            <td class="pr-3"><%= i.ownership_fraction ? "#{(i.ownership_fraction * 100).to_s('F')}%" : "—" %></td>
+            <td class="pr-3"><%= zakat_money(i.attributed_amount, a.currency) %></td>
+            <td><%= zakat_reason(i.reason_code) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>

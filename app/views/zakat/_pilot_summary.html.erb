@@ -1,0 +1,21 @@
+<section class="rounded-xl border border-primary bg-container p-5 space-y-4" aria-labelledby="zakat-result">
+  <h2 id="zakat-result" class="font-semibold text-primary"><%= t("zakat.index.result") %></h2>
+  <p class="text-sm text-secondary"><%= t("zakat.index.statuses.#{result[:status]}") %></p>
+  <dl class="grid gap-4 sm:grid-cols-3">
+    <% { zakat_due: :due, zakatable_wealth: :wealth, nisab: :nisab }.each do |key, label| %>
+      <div>
+        <dt class="text-sm text-secondary"><%= t("zakat.index.#{label}") %></dt>
+        <dd class="font-semibold text-primary tabular-nums"><%= zakat_money(result[key], result[:currency]) %></dd>
+      </div>
+    <% end %>
+  </dl>
+  <% if (fx = result.dig(:nisab_evidence, :fx)) %>
+    <p class="text-sm text-secondary">
+      <%= t("zakat.index.threshold_detail", amount: zakat_money(result.dig(:nisab_evidence, :amount), fx[:from]),
+        pair: "#{fx[:from]} → #{fx[:to]}", rate: fx[:fx_rate], date: fx[:fx_date], source: fx[:fx_source]) %>
+    </p>
+  <% end %>
+  <% result[:reasons].each do |reason| %>
+    <%= render DS::Alert.new(variant: :warning, message: t("zakat.index.reasons.#{reason}", default: t("zakat.index.reasons.needs_review"))) %>
+  <% end %>
+</section>

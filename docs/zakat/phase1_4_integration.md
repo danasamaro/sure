@@ -1,0 +1,19 @@
+# Phase 1–4 integration: operator handoff
+
+This patch is additive to the Stage 3 snapshot and Investment Defaults patch. No migrations. No production values or approvals included. The existing hypothetical preview is untouched.
+
+## Import
+Create a JSON file outside the repository. Top-level `rule` and `policies` (array). Rule fields: artifact_digest (from `Zakat::Rules::Shafii.artifact_digest`), source_refs array, effective_from, optional effective_to, reviewed_at, status. Each policy: policy_key, version, basis (gold or authority_published), country (required for authority), source_key, effective_from, effective_to, fine_weight_grams (85 for current gold policy), fixing, date_policy, reviewed_at, status, nisabs array. Each Nisab: effective_from, effective_to, observed_on, published_at, verified_at, currency, amount as decimal string, unit (price_per_gram or published_threshold), source_ref, source_version, status. Approved/verified rows also require reviewer and review_reference in input; keep the original signed review manifest securely as those two fields are not persisted by existing schema. Include review reference in persisted source_refs/source_ref as appropriate. Never use synthetic test values in production. Import creates initial revisions only; existing rows cannot be changed by this task. Draft-to-approved transitions and corrected revisions require an explicit reviewed operator workflow, not provided here.
+
+`ZAKAT_IMPORT_FILE=/path/to/review.json bin/rails zakat:import_reviewed`
+
+Gold quotes must use a single effective day and matching observation date. Authority thresholds require jurisdiction match. Overlapping verified values are deliberately rejected by the assessment runner. Silver remains unsupported. Currency conversions reuse the exact directed dated Sure rate; provider provenance is not independently verified.
+
+## Runtime reviewed inputs
+Set ZAKAT_REVIEWED_INPUTS_FILE to an operator-controlled JSON file accessible inside the web container (read-only mount). Do not accept this file from HTTP users. Structure: `aggregation` object with status approved, reviewer, reviewed_at (ISO date), source, rule_digest, version, method `combine_monetary_wealth_exact_date`, effective_from, optional effective_to. `months` array with country, year, month, date (Gregorian ISO), source, status approved, reviewer, reviewed_at. Supply actual official month announcements for origin and anniversary months and following boundaries. No official calendar records are bundled. Day 30 without equivalent anniversary day remains unresolved. Existing calendar validates adjacent month lengths, not a complete year of announcements.
+
+## Hawl
+Runner uses exact dated Balance rows and effective classification/ownership records for currently accessible accounts. It walks backward at most 400 days to the most recent proved below-Nisab observation, stopping on missing data. It never assumes an initial crossing. Historical rates and Nisab must be available for each day. Daily observations carry unknown acquisition because daily balances cannot prove whether separately acquired wealth occurred. Existing HawlCalculator therefore blocks final amounts when acquisition evidence is unknown. Full acquisition-lot logic, deleted/closed account historical universe and intraday changes are outstanding. Historical scan is query-heavy; batch optimization needed before production. Existing settings and classifications generally begin today, so historic evaluations may remain incomplete. A below-Nisab current snapshot does not establish absence of earlier unpaid obligations.
+
+## Validation
+Run existing standalone tests and new history provider test. Rails tests must be run in a separate test database. Import and controller integration not verified in Rails here. No claims of full Stage 3 completion.

@@ -1,11 +1,6 @@
-<section class="rounded-xl border border-primary bg-container p-5 space-y-3" aria-labelledby="zakat-hawl">
-  <h2 id="zakat-hawl" class="font-semibold text-primary"><%= t("zakat.index.hawl") %></h2>
-  <dl class="grid gap-4 sm:grid-cols-3">
-    <% { date: :evaluation_date, hawl_start: :start_date, due_date: :due_date }.each do |key, label| %>
-      <div>
-        <dt class="text-sm text-secondary"><%= t("zakat.index.#{label}") %></dt>
-        <dd class="text-primary"><%= result[key] ? l(result[key], format: :long) : t("zakat.index.unavailable") %></dd>
-      </div>
-    <% end %>
-  </dl>
-</section>
+<dl class="mt-4 text-sm grid grid-cols-2 sm:grid-cols-3 gap-2">
+  <div><dt class="text-secondary">Hawl start</dt><dd class="text-primary"><%= assessment.hawl_start || "Unknown" %></dd></div>
+  <div><dt class="text-secondary">Expected completion</dt><dd class="text-primary"><%= assessment.hawl_due_date || "Unknown" %></dd></div>
+  <div><dt class="text-secondary">Hawl status</dt>
+    <dd class="text-primary"><%= assessment.outcome == :due ? "Completed" : (assessment.outcome == :not_due_yet ? "In progress" : (assessment.outcome == :not_due ? "Not started (below Nisab)" : "Cannot be determined")) %></dd></div>
+</dl>
