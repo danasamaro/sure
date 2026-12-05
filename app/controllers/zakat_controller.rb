@@ -45,7 +45,7 @@ class ZakatController < ApplicationController
     if params[:account_id] == "auto"
       raise ArgumentError, "confirm_auto" unless params[:confirm_auto] == "1"
       overview.save_auto(ids: params[:account_ids], ownership_percent: params[:ownership_percent],
-        generation: params[:generation], preview_date: params[:preview_date])
+        generation: params[:generation], preview_date: params[:preview_date], effective_from: params[:effective_from])
       return redirect_to zakat_assets_path, notice: "Reviewed automatic classifications saved. Unsupported categories still need review."
     end
     if params[:account_id] == "bulk"

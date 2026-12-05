@@ -115,7 +115,13 @@ module Zakat
       end
     end
 
-    def save_auto(ids:, ownership_percent:, generation:, preview_date:)
+    def save_auto(ids:, ownership_percent:, generation:, preview_date:, effective_from: nil)
+      start = @date
+      if effective_from.present?
+        raise ArgumentError, "invalid_start_date" unless effective_from.to_s.match?(/\A[0-9]{4}-[0-9]{2}-[0-9]{2}\z/)
+        start = Date.iso8601(effective_from.to_s)
+        raise ArgumentError, "future_start_date" if start > @date
+      end
       ids = Array(ids).map(&:to_s).uniq
       raise ArgumentError, "select_assets" if ids.empty? || ids.size > 500
       pct = BigDecimal(ownership_percent.to_s, exception: false)
@@ -131,6 +137,15 @@ module Zakat
         ids.each do |id|
           proposal = proposals.fetch(id)
           account = proposal.row.account
+          if start < @date
+            if scope(AssessmentRunner::Asset, account).exists? || scope(AssessmentRunner::Ownership, account).exists?
+              raise ArgumentError, "Past dates require new accounts only. Deselect accounts with saved history."
+            end
+            save_with_start_date(account: account, effective_from: start.iso8601,
+              kind: proposal.kind, purpose: proposal.purpose, ownership_percent: ownership_percent,
+              permissible_personal_use: false)
+            next
+          end
           if proposal.category_change
             upsert(AssessmentRunner::Asset, account, kind: proposal.kind, purpose: proposal.purpose,
               details: { "permissible_personal_use" => false }, evidence_status: "confirmed", evidence_source: source)
@@ -140,7 +155,7 @@ module Zakat
               evidence_status: "confirmed", evidence_source: source, confirmed_at: Time.current)
           end
         end
-        @profile.update!(input_generation: @profile.input_generation + 1)
+        @profile.update!(input_generation: @profile.input_generation + 1) if start == @date
       end
     end
 

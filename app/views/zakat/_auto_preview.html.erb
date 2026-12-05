@@ -24,6 +24,11 @@
           </tbody>
         </table>
       </div>
+      <div>
+        <%= f.label :effective_from, "Ownership & classification start date", for: "auto_effective_from", class: "block text-sm text-primary" %>
+        <%= f.date_field :effective_from, id: "auto_effective_from", max: Current.family.local_date.iso8601, class: "form-field__input" %>
+        <p class="text-xs text-secondary">Leave blank for today. Use a past date only if all selected accounts have no saved history and both the ownership and category applied from that date.</p>
+      </div>
       <div><%= f.label :ownership_percent, "Ownership % for unconfirmed shares only", class: "block text-sm text-primary" %>
         <%= f.number_field :ownership_percent, value: 100, min: 0, max: 100, step: "any", required: true, class: "form-field__input" %></div>
       <label class="text-sm text-primary"><%= f.check_box :confirm_auto, { required: true }, "1", "0" %> I reviewed the suggested categories and confirm the entered ownership percentage is accurate for every selected unconfirmed share.</label>

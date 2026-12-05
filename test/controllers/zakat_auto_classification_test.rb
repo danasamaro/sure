@@ -46,6 +46,36 @@ class ZakatAutoClassificationTest < ActionDispatch::IntegrationTest
     assert_nil asset(@bank)
   end
 
+  test "auto preview saves the same past date for both records on new accounts" do
+    get zakat_assets_path, params: { auto_preview: "1" }
+    assert_select "input#auto_effective_from[type=date]"
+    day = @user.family.local_date - 90
+    patch zakat_asset_path("auto"), params: auto_params([@bank.id, @car.id]).merge(effective_from: day.iso8601)
+    [@bank, @car].each do |account|
+      assert_equal day, asset(account).effective_from
+      assert_equal day, ownership(account).effective_from
+    end
+  end
+
+  test "invalid and future auto dates do not save" do
+    ["2026-02-30", (@user.family.local_date + 1).iso8601].each do |day|
+      patch zakat_asset_path("auto"), params: auto_params([@bank.id]).merge(effective_from: day)
+      assert flash[:alert].present?
+      assert_nil asset(@bank)
+      assert_nil ownership(@bank)
+    end
+  end
+
+  test "past auto date rolls back the batch when a selected account has history" do
+    patch zakat_asset_path(@bank.id), params: { kind: "unknown", purpose: "", ownership_percent: "40" }
+    day = @user.family.local_date - 90
+    patch zakat_asset_path("auto"), params: auto_params([@car.id, @bank.id]).merge(effective_from: day.iso8601)
+    assert flash[:alert].present?
+    assert_nil asset(@car)
+    assert_nil ownership(@car)
+    assert_equal BigDecimal("0.4"), ownership(@bank).fraction
+  end
+
   private
     def auto_params(ids)
       { account_ids: ids, ownership_percent: "100", confirm_auto: "1", generation: @profile.reload.input_generation,
