@@ -5,6 +5,7 @@
       <p class="text-sm lg:text-base text-secondary">Estimates are calculated by the backend engine from your Sure accounts.</p>
     </div>
     <div class="flex flex-wrap gap-2">
+      <%= link_to "Try Demo Calculation", zakat_demo_path, class: "font-medium rounded-lg px-3 py-2 text-sm text-primary border border-secondary hover:bg-surface-hover" %>
       <%= link_to "Settings", zakat_settings_path, class: "font-medium rounded-lg px-3 py-2 text-sm text-primary border border-secondary hover:bg-surface-hover" %>
       <% if @profile %>
         <%= link_to "Assets", zakat_assets_path, class: "font-medium rounded-lg px-3 py-2 text-sm text-primary border border-secondary hover:bg-surface-hover" %>

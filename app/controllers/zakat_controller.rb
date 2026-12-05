@@ -13,6 +13,10 @@ class ZakatController < ApplicationController
     load_current_previews if ready_profile?
   end
 
+  def demo
+    @demo = Zakat::DemoScenario.call
+  end
+
   def edit_settings
     @madhhabs = Zakat::Capabilities.madhhabs
     @currencies = Zakat::Capabilities.currencies

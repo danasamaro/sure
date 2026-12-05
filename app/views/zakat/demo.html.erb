@@ -1,0 +1,126 @@
+<% content_for :page_header do %>
+  <div class="flex justify-between items-center gap-4 mb-6">
+    <div>
+      <h1 class="text-3xl font-medium text-primary">Zakat Calculation Demo</h1>
+      <p class="text-sm text-secondary mt-2">Explore the Zakat calculation engine.</p>
+    </div>
+    <%= link_to "Back to Zakat", zakat_path, class: "text-primary underline" %>
+  </div>
+<% end %>
+
+<div class="space-y-4">
+  <%= render DS::Alert.new(variant: :info, message: "Synthetic simulation only. Not an actual Zakat obligation.") %>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <% [
+      ["Eligible Wealth", zakat_money(@demo[:zakatable_wealth], "ILS")],
+      ["Synthetic Nisab", zakat_money(@demo[:nisab], "ILS")],
+      ["Hawl Status", @demo[:status].to_s.humanize],
+      ["Simulated Zakat Due", zakat_money(@demo[:zakat_due], "ILS")]
+    ].each do |label, value| %>
+      <%= render DS::Card.new do %>
+        <p class="text-secondary text-sm"><%= label %></p>
+        <p class="text-3xl font-medium text-primary mt-2"><%= value %></p>
+      <% end %>
+    <% end %>
+  </div>
+
+  <%= render DS::Card.new do %>
+    <h2 class="text-xl font-medium text-primary mb-4">Calculation Breakdown</h2>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm text-left">
+        <thead class="text-secondary">
+          <tr>
+            <th class="py-3 pr-4">Asset</th>
+            <th class="pr-4">Original Balance</th>
+            <th class="pr-4">Ownership</th>
+            <th class="pr-4">FX Rate</th>
+            <th class="pr-4">Eligible Amount</th>
+            <th>Zakat</th>
+          </tr>
+        </thead>
+        <tbody class="text-primary">
+          <% @demo[:items].each do |item| %>
+            <% input = @demo[:demo_inputs].find { |a| a[:id] == item[:asset_key] } %>
+            <% included = item[:classification].to_s == "included" %>
+            <tr class="border-t border-tertiary">
+              <td class="py-4 pr-4">
+                <p class="font-medium"><%= item[:asset_key] %></p>
+                <p class="text-xs text-secondary mt-1">
+                  <%= @demo[:demo_reasons][item[:asset_key]] %>
+                </p>
+                <p class="text-xs mt-1 <%= included ? 'text-green-500' : 'text-secondary' %>">
+                  <%= item[:classification].to_s.humanize %>
+                </p>
+              </td>
+              <td class="pr-4 whitespace-nowrap">
+                <%= zakat_money(input[:balance].to_d, input[:currency]) %>
+              </td>
+              <td class="pr-4">
+                <%= (input[:fraction].to_d * 100).to_i %>%
+              </td>
+              <td class="pr-4 whitespace-nowrap">
+                <%= included ? @demo[:demo_rates][input[:currency]] : "—" %>
+              </td>
+              <td class="pr-4 whitespace-nowrap">
+                <%= item[:attributed_amount] ? zakat_money(item[:attributed_amount], "ILS") : "—" %>
+              </td>
+              <td class="whitespace-nowrap">
+                <%= item.dig(:evidence, :estimate_amount) ? zakat_money(item.dig(:evidence, :estimate_amount).to_d, "ILS") : "—" %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+    <p class="text-xs text-secondary mt-4">
+      FX rates are synthetic ILS per unit of original currency, not live market rates.
+    </p>
+  <% end %>
+
+  <%= render DS::Card.new do %>
+    <h2 class="text-xl font-medium text-primary mb-4">Nisab & Hawl Evidence</h2>
+
+    <div class="grid grid-cols-2 gap-4 text-sm">
+      <% [
+        ["Assessment Date", @demo[:demo_date]],
+        ["Synthetic Hawl Start", @demo[:demo_hawl_start]],
+        ["Elapsed Days", @demo[:demo_hawl_days]],
+        ["Zakat Rate", @demo[:demo_rate]],
+        ["Eligible Wealth", zakat_money(@demo[:zakatable_wealth], "ILS")],
+        ["Synthetic Nisab", zakat_money(@demo[:nisab], "ILS")]
+      ].each do |label, value| %>
+        <div>
+          <p class="text-secondary"><%= label %></p>
+          <p class="font-medium text-primary mt-1"><%= value %></p>
+        </div>
+      <% end %>
+    </div>
+
+    <p class="text-xs text-secondary mt-4">
+      The calendar, daily wealth history and Nisab are synthetic test evidence.
+      They are not verified production inputs.
+    </p>
+  <% end %>
+
+  <%= render DS::Card.new do %>
+    <h2 class="text-xl font-medium text-primary mb-4">Final Calculation</h2>
+    <p class="text-sm text-secondary">Eligible wealth multiplied by the Zakat rate</p>
+    <div class="text-2xl font-medium text-primary mt-4">
+      <%= zakat_money(@demo[:zakatable_wealth], "ILS") %>
+      × <%= @demo[:demo_rate] %>
+      = <%= zakat_money(@demo[:zakat_due], "ILS") %>
+    </div>
+  <% end %>
+
+  <%= render DS::Card.new do %>
+    <h2 class="text-xl font-medium text-primary mb-3">How it works</h2>
+    <div class="space-y-2 text-sm text-secondary">
+      <p>1. Classify eligible and exempt assets.</p>
+      <p>2. Apply ownership percentages.</p>
+      <p>3. Convert balances to a common currency.</p>
+      <p>4. Evaluate Nisab and Hawl using synthetic evidence.</p>
+      <p>5. Calculate 2.5% of eligible wealth.</p>
+    </div>
+  <% end %>
+</div>
