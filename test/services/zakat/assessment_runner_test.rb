@@ -85,6 +85,10 @@ class ZakatAssessmentRunnerTest < ActiveSupport::TestCase
   test "approved fixture reads exact balances and links revisions" do
     approve_fixture
 
+    reviewed_inputs = Zakat::ReviewedInputs.new
+    reviewed_inputs.stubs(:acquisition).returns(:none)
+    @runner = Runner.new(reviewed_inputs: reviewed_inputs)
+
     row = @runner.call(date: @date)
 
     assert_nil row.due_amount
@@ -227,16 +231,29 @@ class ZakatAssessmentRunnerTest < ActiveSupport::TestCase
     assert_nil row.due_amount
 
     assert_includes row.reason_codes,
-      "acquisition_requires_review"
+      "incomplete_daily_history"
 
     assert_equal 40_000, row.zakatable_total
     assert_equal 30_600, row.nisab_amount
+    assert_empty row.evidence["history"]
 
-    assert_equal 357, row.evidence["history"].size
+    reviewed_inputs = Zakat::ReviewedInputs.new
+    reviewed_inputs.stubs(:acquisition).returns(:none)
+
+    reviewed_runner = Runner.new(reviewed_inputs: reviewed_inputs)
+    reviewed_row = reviewed_runner.call(date: @date)
+
+    assert_equal 357, reviewed_row.evidence["history"].size
+    refute_includes reviewed_row.reason_codes, "incomplete_daily_history"
+    refute_includes reviewed_row.reason_codes, "unknown_crossing_date"
   end
 
   test "missing historical balances prevent payable zakat" do
     approve_fixture
+
+    reviewed_inputs = Zakat::ReviewedInputs.new
+    reviewed_inputs.stubs(:acquisition).returns(:none)
+    @runner = Runner.new(reviewed_inputs: reviewed_inputs)
 
     account = @balance.account
 
@@ -279,7 +296,7 @@ class ZakatAssessmentRunnerTest < ActiveSupport::TestCase
     assets.each do |name, currency, amount, kind|
       account = @user.family.accounts.create!(
         owner: @user,
-        accountable: Depository.new,
+        accountable: kind == "personal_car" ? Vehicle.new : Depository.new,
         name: name,
         currency: currency,
         balance: amount
@@ -307,7 +324,8 @@ class ZakatAssessmentRunnerTest < ActiveSupport::TestCase
 
       Runner::Asset.create!(
         **subject,
-        kind: kind
+        kind: kind,
+        purpose: kind == "personal_car" ? "personal_use" : nil
       )
 
       Runner::Ownership.create!(

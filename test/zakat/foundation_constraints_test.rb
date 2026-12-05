@@ -6,7 +6,12 @@ class ZakatFoundationConstraintsTest < ActiveSupport::TestCase
 
   setup do
     @db = ActiveRecord::Base.connection
-    raise 'Refusing to run against a non-test database' unless Rails.env.test? && @db.select_value('SELECT current_database()') == 'sure_test'
+    allowed_databases = %w[sure_test sure_zakat_test]
+    current_database = @db.select_value('SELECT current_database()')
+
+    unless Rails.env.test? && allowed_databases.include?(current_database)
+      raise 'Refusing to run against a non-test database'
+    end
     @account = Account.where(family_id: User.select(:family_id)).first!
     @user = User.find_by!(family_id: @account.family_id)
     @family = @user.family_id
